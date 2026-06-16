@@ -18,3 +18,11 @@ captum>=0.7
 # tslib pulls reformer_pytorch in via its SelfAttention module (unused variant)
 reformer_pytorch
 
+# Config / logging / utils
+pyyaml
+tqdm
+matplotlib
+rich
+
+# Testing
+pytest
