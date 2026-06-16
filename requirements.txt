@@ -5,3 +5,10 @@ pandas
 scikit-learn
 scipy
 
+# Forecasting / foundation models
+yfinance
+chronos-forecasting>=2.1.0
+# peft / transformers are pulled in by chronos; pin loosely for LoRA control
+transformers>=4.40
+peft>=0.10
+
