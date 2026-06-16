@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.ipynb_checkpoints/
+
+# Envs
+.venv/
+venv/
+env/
+
+# Data & artifacts (large / regenerable)
+data_cache/
+checkpoints/
+results/
+runs/
+wandb/
+*.pt
+*.pth
+*.ckpt
+*.parquet
+*.csv
+!fedtsu/configs/*.csv
+
+# Vendored upstream repos (cloned, not committed wholesale)
+vendor/Time-Series-Library/
+vendor/selective-synaptic-dampening/
+vendor/task_aware_machine_unlearning/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Models / HF cache
+.cache/
+hf_cache/
