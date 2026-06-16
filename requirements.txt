@@ -12,3 +12,9 @@ chronos-forecasting>=2.1.0
 transformers>=4.40
 peft>=0.10
 
+# Attribution / influence
+captum>=0.7
+
+# tslib pulls reformer_pytorch in via its SelfAttention module (unused variant)
+reformer_pytorch
+
