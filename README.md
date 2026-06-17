@@ -36,3 +36,14 @@ fedtsu/
   experiments/ run_centralized, run_federated, run_unlearn, run_chronos, ablations
 ```
 
+## Setup
+```bash
+conda create -y -n fedtsu python=3.11
+conda activate fedtsu
+pip install -r requirements.txt
+pip install -e .
+```
+
+Apple-Silicon note: runs on the MPS backend with `PYTORCH_ENABLE_MPS_FALLBACK=1`
+(set automatically) and a CPU fallback for unsupported ops.
+
