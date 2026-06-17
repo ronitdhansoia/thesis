@@ -16,3 +16,23 @@ clients only) → **selective synaptic dampening** of the most-responsible param
 brief **retain-set fine-tuning** to recover utility. No data/participation from the
 revoked client.
 
+## Models & data
+- **Forecasters:** PatchTST, iTransformer (patch/attention transformers) + an LSTM
+  contrast (to show attribution degrades under recurrence).
+- **Foundation model:** Chronos-2-small (LoRA fine-tuning).
+- **Data:** financial series (equity indices, FX via `yfinance`); electricity load
+  (ETT, UCI) as a generality check.
+
+## Layout
+```
+fedtsu/
+  utils/       device (MPS/CPU), seed, config, logging, checkpoint
+  data/        loaders, windowing (patch-overlap forget masks), client partition
+  models/      patchtst, itransformer, lstm, chronos (LoRA wrapper)
+  federated/   server (FedAvg), client, history (per-round update store)
+  unlearn/     forgetset, attribution, misalign, ssd, recover, pipeline
+  unlearn/baselines/  retrain, grad_ascent, influence_xt, ts_unlearn, federaser
+  eval/        mia (window-level), influence_residual, utility, efficiency, report
+  experiments/ run_centralized, run_federated, run_unlearn, run_chronos, ablations
+```
+
