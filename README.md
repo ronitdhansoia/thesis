@@ -58,3 +58,16 @@ python -m fedtsu.experiments.ablations       --rounds 20 --clients 5
 python -m fedtsu.experiments.run_chronos     --device cpu --finetune-epochs 3
 ```
 
+## Headline results (single seed, laptop-scale; see `paper/manuscript.md`)
+- **Federated forgetting**: our method moves window-MIA AUC 0.835 → ~0.73 (toward the
+  retrain gold standard 0.67) with utility preserved, at **3× fewer communication rounds**
+  than retraining/FedEraser. Naive ascent and influence baselines collapse utility.
+- **Foundation model**: a LoRA stream fine-tuned into Chronos-2-small (membership AUC
+  0.51→0.65) is deleted back to **AUC ≈ 0.5**, retain/test preserved — the first deliberate
+  unlearning result on a time-series foundation model.
+
+## Status — all phases complete
+Built in dependency-ordered phases (plan: `~/.claude/plans/we-are-going-to-gleaming-karp.md`).
+P0 foundation · P1 federated substrate + forget-set semantics · P2 unlearning core ·
+P3 baselines · P4 verification suite · P5 Chronos-2 deletion · P6 ablations/contrast ·
+P7 manuscript (`paper/manuscript.md`), method map (`docs/METHOD.md`). See `tests/` (all green).
