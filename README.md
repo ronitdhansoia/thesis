@@ -47,3 +47,14 @@ pip install -e .
 Apple-Silicon note: runs on the MPS backend with `PYTORCH_ENABLE_MPS_FALLBACK=1`
 (set automatically) and a CPU fallback for unsupported ops.
 
+## Reproduce
+```bash
+bash scripts/run_all.sh          # all headline results -> results/
+# or individually:
+python -m fedtsu.experiments.run_centralized --set model.name=patchtst data.dataset=ETTh1
+python -m fedtsu.experiments.run_federated   --set model.name=patchtst data.dataset=finance federated.num_clients=5 federated.rounds=20 federated.partition=by_segment
+python -m fedtsu.experiments.run_compare     --set model.name=patchtst data.dataset=finance federated.num_clients=5 federated.rounds=20 federated.partition=by_segment
+python -m fedtsu.experiments.ablations       --rounds 20 --clients 5
+python -m fedtsu.experiments.run_chronos     --device cpu --finetune-epochs 3
+```
+
