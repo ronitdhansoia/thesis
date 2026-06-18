@@ -152,3 +152,57 @@ class Config:
         return Config.from_dict(d)
 
 
+def _parse_scalar(raw: str):
+    """Parse a CLI override value. YAML 1.1 does not treat ``1e-3`` as a float
+    (it needs ``1.0e-3``), so we coerce bare scientific-notation/numeric strings
+    before falling back to YAML for everything else (bools, lists, null, ...)."""
+    val = yaml.safe_load(raw)
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError:
+            pass
+        try:
+            return float(val)
+        except ValueError:
+            pass
+    return val
+
+
+def _build(klass, d: dict[str, Any]):
+    """Recursively reconstruct a dataclass tree from a plain dict."""
+    if not dataclasses.is_dataclass(klass):
+        return d
+    kwargs = {}
+    fields = {f.name: f for f in dataclasses.fields(klass)}
+    for name, f in fields.items():
+        if name not in d or d[name] is None:
+            continue
+        ftype = f.type
+        # nested dataclass?
+        nested = _nested_dataclass_type(ftype)
+        if nested is not None and isinstance(d[name], dict):
+            kwargs[name] = _build(nested, d[name])
+        else:
+            kwargs[name] = d[name]
+    return klass(**kwargs)
+
+
+_DATACLASS_REGISTRY = {
+    "DataConfig": DataConfig,
+    "ModelConfig": ModelConfig,
+    "TrainConfig": TrainConfig,
+    "FederatedConfig": FederatedConfig,
+    "UnlearnConfig": UnlearnConfig,
+    "EvalConfig": EvalConfig,
+    "Config": Config,
+}
+
+
+def _nested_dataclass_type(ftype):
+    """Map a field's (possibly string) type annotation to a dataclass, if any."""
+    if isinstance(ftype, type) and dataclasses.is_dataclass(ftype):
+        return ftype
+    if isinstance(ftype, str):
+        return _DATACLASS_REGISTRY.get(ftype)
+    return None
