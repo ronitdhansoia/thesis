@@ -76,3 +76,79 @@ class FederatedConfig:
 
 
 @dataclass
+class UnlearnConfig:
+    method: str = "ours"            # ours | retrain | grad_ascent | influence_xt | ts_unlearn | federaser
+    forget_level: str = "client"    # client | segment
+    forget_client: int = 0
+    forget_segment: tuple[int, int] | None = None
+    # ours — attribution
+    fisher_batches: int = 32        # max batches for diagonal-Fisher estimate
+    hist_weight: float = 1.0        # weight on federated update-history footprint
+    attn_weight: float = 1.0        # weight on attention-responsibility boost
+    # ours — SSD dampening (faithful to Foster et al.); defaults validated on
+    # by_segment finance so dampening stays sparse and forget-specific.
+    dampen_alpha: float = 10.0      # selection threshold: forget_imp > alpha * retain_imp
+    dampen_lambda: float = 0.1      # dampening strength (lower => stronger on selected)
+    dampen_exponent: float = 1.0
+    # ours — representation misalignment (restricted to localized params)
+    misalign_target: str = "retain_mean"   # retain_mean | gaussian
+    misalign_steps: int = 200
+    misalign_lr: float = 2e-3
+    misalign_weight: float = 1.0
+    misalign_restrict: bool = True  # only update localized params during misalign
+    # ours — recovery
+    recover_rounds: int = 5         # federated retain rounds (federated case)
+    recover_epochs: int = 2         # local/centralized epochs
+
+
+@dataclass
+class EvalConfig:
+    horizons: list[int] = field(default_factory=lambda: [24])
+    mia_shadow_models: int = 8
+    mia_window: int = 24
+
+
+@dataclass
+class Config:
+    seed: int = 42
+    out_dir: str = "results"
+    ckpt_dir: str = "checkpoints"
+    tag: str = "default"
+    data: DataConfig = field(default_factory=DataConfig)
+    model: ModelConfig = field(default_factory=ModelConfig)
+    train: TrainConfig = field(default_factory=TrainConfig)
+    federated: FederatedConfig = field(default_factory=FederatedConfig)
+    unlearn: UnlearnConfig = field(default_factory=UnlearnConfig)
+    eval: EvalConfig = field(default_factory=EvalConfig)
+
+    # ------------------------------------------------------------------ IO
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def save(self, path: str) -> None:
+        with open(path, "w") as f:
+            yaml.safe_dump(self.to_dict(), f, sort_keys=False)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Config":
+        return _build(cls, d)
+
+    @classmethod
+    def load(cls, path: str) -> "Config":
+        with open(path) as f:
+            return cls.from_dict(yaml.safe_load(f) or {})
+
+    def override(self, dotted: list[str]) -> "Config":
+        """Apply ``a.b.c=value`` strings (value parsed as YAML scalar)."""
+        d = self.to_dict()
+        for item in dotted:
+            key, _, raw = item.partition("=")
+            val = _parse_scalar(raw)
+            cur = d
+            parts = key.split(".")
+            for p in parts[:-1]:
+                cur = cur[p]
+            cur[parts[-1]] = val
+        return Config.from_dict(d)
+
+
