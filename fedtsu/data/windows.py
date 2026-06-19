@@ -94,3 +94,14 @@ class ForecastWindows(Dataset):
         return int(self.abs_index[e]), int(self.abs_index[e] + self.pred_len)
 
 
+def build_datasets(cfg, df: pd.DataFrame, target: str):
+    """Return (train, val, test) ForecastWindows sharing the train-fit scaler."""
+    common = dict(
+        seq_len=cfg.data.seq_len, label_len=cfg.data.label_len, pred_len=cfg.data.pred_len,
+        features=cfg.data.features, scale=cfg.data.scale,
+        train_ratio=cfg.data.train_ratio, val_ratio=cfg.data.val_ratio,
+    )
+    train = ForecastWindows(df, target, flag="train", **common)
+    val = ForecastWindows(df, target, flag="val", scaler=train.scaler, **common)
+    test = ForecastWindows(df, target, flag="test", scaler=train.scaler, **common)
+    return train, val, test
