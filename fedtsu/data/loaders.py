@@ -36,3 +36,37 @@ def load_ett(name: str, root: str = "data_cache") -> tuple[pd.DataFrame, str]:
     return df, "OT"
 
 
+def load_finance(
+    tickers: list[str],
+    start: str,
+    end: str,
+    root: str = "data_cache",
+    target: str | None = None,
+) -> tuple[pd.DataFrame, str]:
+    """Equity indices + FX via yfinance.
+
+    Builds a wide frame of daily adjusted closes (one column per ticker),
+    forward/back-filled across non-overlapping trading calendars. The target
+    defaults to the first ticker.
+    """
+    import yfinance as yf
+
+    safe = "_".join(t.replace("^", "").replace("=", "").replace("/", "") for t in tickers)
+    path = _cache_path(root, f"finance_{safe}_{start}_{end}.csv")
+    if os.path.exists(path):
+        df = pd.read_csv(path)
+    else:
+        raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False)
+        close = raw["Close"] if "Close" in raw.columns.get_level_values(0) else raw
+        close = pd.DataFrame(close)
+        close = close.ffill().bfill()
+        df = close.reset_index().rename(columns={"Date": "date", "index": "date"})
+        df.columns = ["date"] + [str(c) for c in df.columns[1:]]
+        df.to_csv(path, index=False)
+    cols = [c for c in df.columns if c != "date"]
+    tgt = target if (target and target in cols) else cols[0]
+    # reorder so the target is last (tslib convention: target = last column)
+    ordered = ["date"] + [c for c in cols if c != tgt] + [tgt]
+    return df[ordered], tgt
+
+
