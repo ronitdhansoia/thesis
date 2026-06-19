@@ -39,3 +39,58 @@ def _borders(n: int, seq_len: int, train_ratio: float, val_ratio: float):
     return b1, b2
 
 
+class ForecastWindows(Dataset):
+    SPLITS = {"train": 0, "val": 1, "test": 2}
+
+    def __init__(self, df: pd.DataFrame, target: str, *, flag: str, seq_len: int,
+                 label_len: int, pred_len: int, features: str = "M", scale: bool = True,
+                 train_ratio: float = 0.7, val_ratio: float = 0.1,
+                 scaler: StandardScaler | None = None):
+        assert flag in self.SPLITS
+        self.seq_len, self.label_len, self.pred_len = seq_len, label_len, pred_len
+        si = self.SPLITS[flag]
+
+        cols = [c for c in df.columns if c != "date"]
+        if features == "S":                      # univariate: target only
+            cols = [target]
+        data_df = df[cols].astype(np.float32)
+        values = data_df.to_numpy()
+
+        n = len(df)
+        b1, b2 = _borders(n, seq_len, train_ratio, val_ratio)
+
+        # fit scaler on the TRAIN slice only, then transform the whole series
+        if scale:
+            if scaler is None:
+                scaler = StandardScaler().fit(values[b1[0]:b2[0]])
+            values = scaler.transform(values)
+        self.scaler = scaler
+
+        self.data_x = values[b1[si]:b2[si]]
+        self.data_y = values[b1[si]:b2[si]]
+        marks = make_time_features(df["date"])
+        self.data_mark = marks[b1[si]:b2[si]]
+        # absolute index of each row within the full series (for forget masks)
+        self.abs_index = np.arange(b1[si], b2[si])
+
+        self.n_channels = self.data_x.shape[1]
+        self.target_idx = cols.index(target)
+
+    def __len__(self) -> int:
+        return len(self.data_x) - self.seq_len - self.pred_len + 1
+
+    def __getitem__(self, idx: int):
+        s, e = idx, idx + self.seq_len
+        rb, re = e - self.label_len, e + self.pred_len
+        seq_x = torch.from_numpy(self.data_x[s:e])
+        seq_y = torch.from_numpy(self.data_y[rb:re])
+        seq_x_mark = torch.from_numpy(self.data_mark[s:e])
+        seq_y_mark = torch.from_numpy(self.data_mark[rb:re])
+        return seq_x, seq_y, seq_x_mark, seq_y_mark
+
+    def forecast_abs_range(self, idx: int) -> tuple[int, int]:
+        """Absolute [start, end) time index of window ``idx``'s prediction region."""
+        e = idx + self.seq_len
+        return int(self.abs_index[e]), int(self.abs_index[e] + self.pred_len)
+
+
