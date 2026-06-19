@@ -70,3 +70,28 @@ def load_finance(
     return df[ordered], tgt
 
 
+def load_electricity(root: str = "data_cache") -> tuple[pd.DataFrame, str]:
+    """UCI Electricity (ECL), LTSF benchmark format: date + 320 series + OT."""
+    path = _cache_path(root, "electricity.csv")
+    if not os.path.exists(path):
+        raise FileNotFoundError(
+            "electricity.csv not found in the data cache. The UCI ECL benchmark file "
+            "is license-gated; download the standard LTSF 'electricity.csv' (date + "
+            "321 columns, target 'OT') and place it at "
+            f"'{path}'. ETT and finance work out of the box."
+        )
+    df = pd.read_csv(path)
+    return df, "OT"
+
+
+def load_raw(cfg) -> tuple[pd.DataFrame, str]:
+    """Dispatch on ``cfg.data.dataset``."""
+    ds = cfg.data.dataset
+    if ds in _ETT_FILES:
+        return load_ett(ds, cfg.data.root)
+    if ds == "finance":
+        return load_finance(cfg.data.tickers, cfg.data.start, cfg.data.end,
+                             cfg.data.root, target=None)
+    if ds == "electricity":
+        return load_electricity(cfg.data.root)
+    raise ValueError(f"unknown dataset '{ds}'")
