@@ -114,3 +114,69 @@ def eval_mse(model, ctx, fut, bs, device):
 
 
 # --------------------------------------------------------------- unlearning
+def chronos_fisher(model, ctx, fut, bs, device, max_batches):
+    imp = {n: torch.zeros_like(p) for n, p in model.named_parameters() if p.requires_grad}
+    model.eval()
+    nb = 0
+    for i, (c, f) in enumerate(_batched(ctx, fut, bs, False, device)):
+        if i >= max_batches:
+            break
+        model.zero_grad(set_to_none=True)
+        chronos_loss(model, c, f).backward()
+        for n, p in model.named_parameters():
+            if p.requires_grad and p.grad is not None:
+                imp[n] += p.grad.detach() ** 2
+        nb += 1
+    for n in imp:
+        imp[n] /= max(nb, 1)
+    model.zero_grad(set_to_none=True)
+    return imp
+
+
+def misalign_predictions(model, ctx, fut, retain_fut, *, steps, lr, device, log=None):
+    """Prediction-space misalignment: push forget median forecasts toward noise
+    matched to retain target stats (best-effort; LoRA params only)."""
+    mu, sigma = retain_fut.mean().to(device), retain_fut.std().to(device)
+    opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=lr)
+    model.train()
+    done = 0
+    bs = min(32, len(ctx))
+    while done < steps:
+        for c, f in _batched(ctx, fut, bs, True, device):
+            if done >= steps:
+                break
+            opt.zero_grad(set_to_none=True)
+            out = model(context=c, future_target=f)
+            mid = out.quantile_preds[:, out.quantile_preds.shape[1] // 2, :]
+            target = mu + sigma * torch.randn_like(mid)
+            ((mid - target) ** 2).mean().backward()
+            opt.step()
+            done += 1
+    if log:
+        log.info(f"  chronos misalign: {done} steps")
+
+
+def chronos_unlearn(model, streams, cfg, device, log=None):
+    """Centralized deletion of the forget stream from the (LoRA-adapted) model:
+    Fisher attribution -> misalignment -> SSD dampening -> retain recovery."""
+    fc, ff = streams["forget"]
+    rc, rf = streams["retain"]
+    bs = cfg.train.batch_size
+    mb = cfg.unlearn.fisher_batches
+
+    fimp = chronos_fisher(model, fc, ff, bs, device, mb)
+    rimp = chronos_fisher(model, rc, rf, bs, device, mb)
+    if log:
+        log.info(f"  chronos attribution over {sum(v.numel() for v in fimp.values()):,} LoRA params")
+
+    misalign_predictions(model, fc, ff, rf, steps=cfg.unlearn.misalign_steps,
+                         lr=cfg.unlearn.misalign_lr, device=device, log=log)
+
+    damp = apply_ssd(model, fimp, rimp, alpha=cfg.unlearn.dampen_alpha,
+                     lam=cfg.unlearn.dampen_lambda, exponent=cfg.unlearn.dampen_exponent)
+    if log:
+        log.info(f"  chronos dampened {damp['n_dampened']:,} LoRA weights")
+
+    finetune(model, rc, rf, epochs=cfg.unlearn.recover_epochs,
+             lr=cfg.train.lr, bs=bs, device=device, log=log)
+    return {"dampening": damp}
