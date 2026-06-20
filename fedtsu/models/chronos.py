@@ -71,3 +71,46 @@ def build_streams(series: np.ndarray, context_len: int, horizon: int,
     return {"forget": (fc, ff), "retain": (rc, rf), "test": (tc, tf)}
 
 
+def _batched(ctx, fut, bs, shuffle, device):
+    idx = torch.randperm(len(ctx)) if shuffle else torch.arange(len(ctx))
+    for s in range(0, len(ctx), bs):
+        b = idx[s:s + bs]
+        yield ctx[b].to(device), fut[b].to(device)
+
+
+# --------------------------------------------------------------- train/eval
+def chronos_loss(model, ctx, fut):
+    return model(context=ctx, future_target=fut).loss
+
+
+def finetune(model, ctx, fut, *, epochs, lr, bs, device, log=None):
+    opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=lr)
+    model.train()
+    for ep in range(epochs):
+        last = None
+        for c, f in _batched(ctx, fut, bs, True, device):
+            opt.zero_grad(set_to_none=True)
+            loss = chronos_loss(model, c, f)
+            loss.backward()
+            opt.step()
+            last = loss.item()
+        if log:
+            log.info(f"  chronos finetune epoch {ep}: loss {last:.4f}")
+    return model
+
+
+@torch.no_grad()
+def eval_mse(model, ctx, fut, bs, device):
+    """Point-forecast MSE using the median quantile."""
+    model.eval()
+    se = n = 0.0
+    for c, f in _batched(ctx, fut, bs, False, device):
+        out = model(context=c, future_target=f)
+        q = out.quantile_preds                      # [B, n_quantiles, horizon]
+        mid = q[:, q.shape[1] // 2, :]
+        se += torch.sum((mid - f) ** 2).item()
+        n += f.numel()
+    return se / max(n, 1)
+
+
+# --------------------------------------------------------------- unlearning
