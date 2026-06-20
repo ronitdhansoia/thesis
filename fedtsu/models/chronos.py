@@ -1,0 +1,73 @@
+"""Chronos-2 foundation model: load, LoRA-fine-tune a stream, and delete it.
+
+This is the committed foundation-model result. Chronos-2-small is a pretrained
+time-series transformer; a "stream" is fine-tuned into it as a LoRA adapter on the
+attention projections (q/k/v/o), which is exactly the localized footprint the
+method targets. Unlearning then runs centrally on the adapter parameters:
+Fisher attribution -> SSD dampening -> retain recovery, with an optional
+prediction-space misalignment toward noise.
+
+Kept self-contained (separate from the from-scratch forecasters) because Chronos
+has its own forward signature ``forward(context, future_target=...) -> .loss``.
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from ..unlearn.ssd import apply_ssd
+
+MODEL_ID = "autogluon/chronos-2-small"
+LORA_TARGETS = ["q", "k", "v", "o"]
+
+
+# ----------------------------------------------------------------- loading
+def load_chronos_lora(model_id: str = MODEL_ID, r: int = 8, alpha: int = 16,
+                      device: str = "cpu"):
+    """Return (pipeline, model) with a trainable LoRA adapter on attention proj."""
+    from chronos import BaseChronosPipeline
+    from peft import LoraConfig
+
+    pipe = BaseChronosPipeline.from_pretrained(model_id, device_map=device)
+    model = pipe.model
+    cfg = LoraConfig(r=r, lora_alpha=alpha, target_modules=LORA_TARGETS,
+                     lora_dropout=0.0, bias="none")
+    model.add_adapter(cfg, adapter_name="stream")
+    # freeze base, train only LoRA
+    for n, p in model.named_parameters():
+        p.requires_grad = "lora_" in n
+    model.to(device)
+    n_train = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return pipe, model, n_train
+
+
+def lora_param_names(model) -> list[str]:
+    return [n for n, p in model.named_parameters() if p.requires_grad]
+
+
+# -------------------------------------------------------------------- data
+def build_streams(series: np.ndarray, context_len: int, horizon: int,
+                  forget_frac: float = 0.2, stride: int = 8):
+    """Window a univariate series into (context, future) pairs split into a
+    forget stream (earliest ``forget_frac`` of the timeline) and retain stream,
+    plus a held-out test tail. Returns dict of stacked tensors."""
+    n = len(series)
+    n_train = int(n * 0.8)
+    forget_end = int(n_train * forget_frac)
+
+    def windows(lo, hi):
+        ctx, fut = [], []
+        for i in range(lo, hi - context_len - horizon + 1, stride):
+            ctx.append(series[i:i + context_len])
+            fut.append(series[i + context_len:i + context_len + horizon])
+        if not ctx:
+            return torch.empty(0, context_len), torch.empty(0, horizon)
+        return (torch.tensor(np.array(ctx), dtype=torch.float32),
+                torch.tensor(np.array(fut), dtype=torch.float32))
+
+    fc, ff = windows(0, forget_end + context_len + horizon)
+    rc, rf = windows(forget_end, n_train)
+    tc, tf = windows(n_train, n)
+    return {"forget": (fc, ff), "retain": (rc, rf), "test": (tc, tf)}
+
+
