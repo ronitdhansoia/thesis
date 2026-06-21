@@ -32,3 +32,22 @@ def forward_batch(model, batch, label_len, pred_len, device):
 
 
 @torch.no_grad()
+def evaluate(model, loader: DataLoader, cfg, device=None) -> dict:
+    device = device or get_device(cfg.train.device)
+    model.eval()
+    mse_sum = mae_sum = n = 0.0
+    for batch in loader:
+        y_hat, y_true = forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
+        k = y_true.numel()
+        mse_sum += torch.sum((y_hat - y_true) ** 2).item()
+        mae_sum += torch.sum(torch.abs(y_hat - y_true)).item()
+        n += k
+    return {"mse": mse_sum / n, "mae": mae_sum / n}
+
+
+@dataclass
+class TrainResult:
+    best_state: dict
+    history: list
+
+
