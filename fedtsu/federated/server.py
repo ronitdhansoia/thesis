@@ -37,3 +37,8 @@ def weighted_average_states(states: list[dict], weights: list[float]) -> dict:
     return out
 
 
+def _client_loader(train_ds, indices, batch_size):
+    return DataLoader(Subset(train_ds, indices), batch_size=batch_size,
+                      shuffle=True, drop_last=False)
+
+
