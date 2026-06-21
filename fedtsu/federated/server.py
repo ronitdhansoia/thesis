@@ -42,3 +42,50 @@ def _client_loader(train_ds, indices, batch_size):
                       shuffle=True, drop_last=False)
 
 
+def federated_train(model, train_ds, partition, loaders, cfg, run_dir, *,
+                    exclude_clients=None, device=None, log=None):
+    """Run FedAvg. Returns (global_model, History).
+
+    Args:
+        model: freshly built global model (architecture only; weights re-inited).
+        train_ds: the train ForecastWindows (clients are Subsets of it).
+        partition: {client_id: [window indices]}.
+        loaders: dict with 'val'/'test' for global tracking.
+        exclude_clients: client ids to drop entirely (e.g. revoked client for the
+            retrain gold standard).
+    """
+    device = device or get_device(cfg.train.device)
+    exclude = set(exclude_clients or [])
+    clients = [c for c in sorted(partition) if c not in exclude]
+    rng = np.random.default_rng(cfg.seed)
+
+    model.to(device)
+    global_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    hist = History(run_dir, enabled=cfg.federated.store_history)
+
+    n_select = max(1, int(round(cfg.federated.client_frac * len(clients))))
+    for r in range(cfg.federated.rounds):
+        hist.start_round(r, global_state)
+        selected = sorted(rng.choice(clients, size=n_select, replace=False)) \
+            if n_select < len(clients) else clients
+
+        local_states, weights = [], []
+        for c in selected:
+            local_model = copy.deepcopy(model)
+            local_model.load_state_dict(global_state)
+            loader = _client_loader(train_ds, partition[c], cfg.train.batch_size)
+            state = local_train(local_model, loader, cfg, device, cfg.train.local_epochs)
+            n = len(partition[c])
+            local_states.append(state)
+            weights.append(n)
+            hist.record_client(r, c, state, n)
+
+        global_state = weighted_average_states(local_states, weights)
+        model.load_state_dict(global_state)
+
+        if log and (r % max(1, cfg.federated.rounds // 10) == 0 or r == cfg.federated.rounds - 1):
+            val = evaluate(model, loaders["val"], cfg, device)
+            log.info(f"round {r:02d} | clients {selected} | val_mse {val['mse']:.4f}")
+
+    hist.finalize(cfg.federated.rounds)
+    return model, hist
