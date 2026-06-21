@@ -1,0 +1,67 @@
+seed: 42
+out_dir: results
+ckpt_dir: checkpoints
+tag: fin
+data:
+  dataset: finance
+  root: data_cache
+  tickers:
+  - ^GSPC
+  - ^IXIC
+  - EURUSD=X
+  start: '2015-01-01'
+  end: '2023-12-31'
+  target: OT
+  features: M
+  seq_len: 96
+  label_len: 48
+  pred_len: 24
+  scale: true
+  train_ratio: 0.7
+  val_ratio: 0.1
+model:
+  name: itransformer
+  d_model: 128
+  n_heads: 8
+  e_layers: 2
+  d_layers: 1
+  d_ff: 256
+  dropout: 0.1
+  patch_len: 16
+  stride: 8
+  hidden_size: 128
+  num_layers: 2
+  chronos_model_id: autogluon/chronos-2-small
+  lora_r: 8
+  lora_alpha: 16
+train:
+  epochs: 10
+  local_epochs: 1
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0
+  grad_clip: 0.0
+  patience: 5
+  device: null
+federated:
+  enabled: false
+  num_clients: 5
+  rounds: 30
+  partition: iid
+  client_frac: 1.0
+  store_history: true
+unlearn:
+  method: ours
+  forget_level: client
+  forget_client: 0
+  forget_segment: null
+  fisher_batches: 32
+  dampen_alpha: 1.0
+  dampen_lambda: 1.0
+  misalign_weight: 1.0
+  recover_epochs: 2
+eval:
+  horizons:
+  - 24
+  mia_shadow_models: 8
+  mia_window: 24
