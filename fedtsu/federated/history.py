@@ -27,3 +27,16 @@ def _detach_cpu(state: dict) -> dict:
     return {k: v.detach().to("cpu").clone() for k, v in state.items()}
 
 
+def state_delta(local_state: dict, global_state: dict) -> dict:
+    """Per-tensor (local - global). Non-float tensors (e.g. num_batches_tracked)
+    are passed through as the local value since differencing them is meaningless."""
+    delta = {}
+    for k, lv in local_state.items():
+        gv = global_state[k]
+        if torch.is_floating_point(lv):
+            delta[k] = (lv.detach().cpu() - gv.detach().cpu())
+        else:
+            delta[k] = lv.detach().cpu().clone()
+    return delta
+
+
