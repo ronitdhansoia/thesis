@@ -51,3 +51,43 @@ class TrainResult:
     history: list
 
 
+def train(model, loaders, cfg, device=None, *, epochs=None, log=None) -> TrainResult:
+    """Train with Adam + MSE, early-stopping on val MSE; restore best weights."""
+    device = device or get_device(cfg.train.device)
+    model.to(device)
+    epochs = epochs if epochs is not None else cfg.train.epochs
+    opt = torch.optim.Adam(model.parameters(), lr=cfg.train.lr,
+                           weight_decay=cfg.train.weight_decay)
+    crit = nn.MSELoss()
+
+    best_val = float("inf")
+    best_state = copy.deepcopy(model.state_dict())
+    bad = 0
+    history = []
+    for ep in range(epochs):
+        model.train()
+        for batch in loaders["train"]:
+            opt.zero_grad()
+            y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
+                                          cfg.data.pred_len, device)
+            loss = crit(y_hat, y_true)
+            loss.backward()
+            if cfg.train.grad_clip > 0:
+                nn.utils.clip_grad_norm_(model.parameters(), cfg.train.grad_clip)
+            opt.step()
+
+        val = evaluate(model, loaders["val"], cfg, device)
+        history.append({"epoch": ep, "val_mse": val["mse"], "val_mae": val["mae"]})
+        if log:
+            log.info(f"epoch {ep:02d} | val_mse {val['mse']:.4f} | val_mae {val['mae']:.4f}")
+        if val["mse"] < best_val - 1e-6:
+            best_val, best_state, bad = val["mse"], copy.deepcopy(model.state_dict()), 0
+        else:
+            bad += 1
+            if bad >= cfg.train.patience:
+                if log:
+                    log.info(f"early stop at epoch {ep}")
+                break
+
+    model.load_state_dict(best_state)
+    return TrainResult(best_state=best_state, history=history)
