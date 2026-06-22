@@ -33,3 +33,31 @@ def window_span(train_ds, idx: int, kind: str = "full") -> tuple[int, int]:
     return in_lo, fc_hi  # full
 
 
+def _overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    return a[0] < b[1] and b[0] < a[1]
+
+
+@dataclass
+class ForgetSet:
+    level: str
+    forget_idx: list[int]
+    retain_idx: list[int]
+    forget_clients: list[int]
+    retain_clients: list[int]
+    meta: dict = field(default_factory=dict)
+
+    def __repr__(self) -> str:
+        return (f"ForgetSet(level={self.level}, |forget|={len(self.forget_idx)}, "
+                f"|retain|={len(self.retain_idx)}, forget_clients={self.forget_clients})")
+
+
+def make_client_forget(partition: dict[int, list[int]], forget_client: int) -> ForgetSet:
+    if forget_client not in partition:
+        raise ValueError(f"client {forget_client} not in partition")
+    forget = sorted(partition[forget_client])
+    retain = sorted(i for c, ix in partition.items() if c != forget_client for i in ix)
+    retain_clients = sorted(c for c in partition if c != forget_client)
+    return ForgetSet("client", forget, retain, [forget_client], retain_clients,
+                     meta={"forget_client": forget_client})
+
+
