@@ -34,3 +34,28 @@ class Ctx:
     log: object = None
 
 
+def run_method(name: str, ctx: Ctx):
+    """Return an unlearned model for ``name``. Does not mutate ctx.model."""
+    c = ctx
+    if name == "ours":
+        m = copy.deepcopy(c.model)
+        unlearn(m, c.train_ds, c.partition, c.loaders, c.forget_set, c.cfg, c.run_dir,
+                history=c.history, device=c.device, log=c.log)
+        return m
+    if name == "retrain":
+        return retrain(c.build_fn, c.train_ds, c.partition, c.loaders,
+                       c.forget_set.forget_clients, c.cfg, c.run_dir, c.device, c.log)
+    if name == "grad_ascent":
+        return gradient_ascent(copy.deepcopy(c.model), c.train_ds, c.partition, c.loaders,
+                               c.forget_set, c.cfg, c.run_dir, c.device, c.log)
+    if name == "influence_xt":
+        return influence_unlearn(copy.deepcopy(c.model), c.train_ds, c.partition, c.loaders,
+                                 c.forget_set, c.cfg, c.run_dir, c.device, c.log)
+    if name == "ts_unlearn":
+        return ts_unlearn(copy.deepcopy(c.model), c.train_ds, c.partition, c.loaders,
+                          c.forget_set, c.cfg, c.run_dir, c.device, c.log)
+    if name == "federaser":
+        return federaser(c.build_fn, c.train_ds, c.partition, c.loaders,
+                         c.forget_set.forget_clients, c.history, c.cfg, c.run_dir,
+                         c.device, c.log)
+    raise ValueError(f"unknown method '{name}', expected one of {METHODS}")
