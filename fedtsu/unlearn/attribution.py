@@ -140,3 +140,43 @@ def attention_responsibility(model, forget_loader, retain_loader, cfg, device) -
 
 
 # ---------------------------------------------------------------- combine
+def _global_max(x: dict) -> float:
+    return max((t.max().item() for t in x.values() if t.numel()), default=0.0)
+
+
+def localize(model, forget_loader, retain_loader, cfg, device,
+             history=None, forget_clients=None) -> dict:
+    """Return {forget_importance, retain_importance, selected_mask} for dampening.
+
+    The forget signal is the Fisher forget importance, *targeted-boosted* by the
+    federated history footprint and the attention responsibility. Boosts are
+    bounded and applied where the secondary signals are high, so they sharpen the
+    selection toward the revoked stream rather than inflating it everywhere
+    (a blanket boost would make SSD dampen the whole network and destroy utility).
+    """
+    mb = cfg.unlearn.fisher_batches
+    forget_imp = fisher_diagonal(model, forget_loader, cfg, device, max_batches=mb)
+    retain_imp = fisher_diagonal(model, retain_loader, cfg, device, max_batches=mb)
+
+    # history footprint -> per-param boost in [1, 1+hist_weight], scaled by how
+    # much the revoked client moved that param (normalized to the global max).
+    fp = history_footprint(history, forget_clients or [], model)
+    fp = {k: v.to(device) for k, v in fp.items()}
+    fp_max = _global_max(fp)
+    if cfg.unlearn.hist_weight > 0 and fp_max > 0:
+        forget_imp = {k: forget_imp[k] * (1.0 + cfg.unlearn.hist_weight * (fp[k] / fp_max))
+                      for k in forget_imp}
+
+    # attention responsibility -> multiplier in [1, 3] on attention-proj params.
+    if cfg.unlearn.attn_weight > 0:
+        mult = attention_responsibility(model, forget_loader, retain_loader, cfg, device)
+        forget_imp = {k: forget_imp[k] * (mult[k] ** cfg.unlearn.attn_weight)
+                      for k in forget_imp}
+
+    # which params SSD will dampen (forget_imp > alpha * retain_imp)
+    selected = {k: (forget_imp[k] > cfg.unlearn.dampen_alpha * retain_imp[k])
+                for k in forget_imp}
+    n_sel = int(sum(m.sum().item() for m in selected.values()))
+    n_tot = int(sum(m.numel() for m in selected.values()))
+    return {"forget_importance": forget_imp, "retain_importance": retain_imp,
+            "selected_mask": selected, "n_selected": n_sel, "n_total": n_tot}
