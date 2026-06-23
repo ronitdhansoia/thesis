@@ -16,3 +16,27 @@ import torch
 
 
 @torch.no_grad()
+def apply_ssd(model, forget_importance: dict, retain_importance: dict,
+              alpha: float, lam: float, exponent: float = 1.0,
+              lower_bound: float = 1.0) -> dict:
+    """Dampen weights in place. Returns stats (count/fraction dampened)."""
+    n_damp = 0
+    n_tot = 0
+    for n, p in model.named_parameters():
+        if n not in forget_importance:
+            continue
+        fimp = forget_importance[n].to(p.device)
+        oimp = retain_importance[n].to(p.device)
+        n_tot += p.numel()
+
+        locations = torch.where(fimp > alpha * oimp)
+        if locations[0].numel() == 0:
+            continue
+        weight = ((oimp.mul(lam)).div(fimp + 1e-12)).pow(exponent)
+        update = weight[locations]
+        # never increase a parameter's magnitude
+        update[update > lower_bound] = lower_bound
+        p[locations] = p[locations].mul(update)
+        n_damp += locations[0].numel()
+    return {"n_dampened": n_damp, "n_total": n_tot,
+            "frac_dampened": n_damp / max(n_tot, 1)}
