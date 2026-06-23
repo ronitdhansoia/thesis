@@ -48,3 +48,27 @@ class _Capture:
         self.handle.remove()
 
 
+@torch.no_grad()
+def _retain_rep_stats(model, retain_loader, cfg, device, max_batches):
+    module, reducer = _representation_tap(model)
+    cap = _Capture(module, reducer)
+    model.eval()
+    s = ssq = n = None
+    count = 0
+    for i, batch in enumerate(retain_loader):
+        if i >= max_batches:
+            break
+        forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
+        rep = cap.rep.detach()
+        if s is None:
+            s = rep.sum(0); ssq = (rep ** 2).sum(0); n = rep.shape[0]
+        else:
+            s += rep.sum(0); ssq += (rep ** 2).sum(0); n += rep.shape[0]
+        count += 1
+    cap.remove()
+    mean = s / max(n, 1)
+    var = (ssq / max(n, 1)) - mean ** 2
+    std = var.clamp_min(1e-8).sqrt()
+    return mean, std
+
+
