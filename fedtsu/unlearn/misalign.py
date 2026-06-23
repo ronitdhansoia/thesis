@@ -72,3 +72,46 @@ def _retain_rep_stats(model, retain_loader, cfg, device, max_batches):
     return mean, std
 
 
+def misalign(model, forget_loader, retain_loader, localization, cfg, device, log=None):
+    """Run the misalignment phase in place. Returns a small stats dict."""
+    if cfg.unlearn.misalign_steps <= 0 or cfg.unlearn.misalign_weight <= 0:
+        return {"steps": 0, "loss_start": float("nan"), "loss_end": float("nan")}
+
+    module, reducer = _representation_tap(model)
+    mean, std = _retain_rep_stats(model, retain_loader, cfg, device,
+                                  cfg.unlearn.fisher_batches)
+
+    selected = localization.get("selected_mask") if localization else None
+    restrict = cfg.unlearn.misalign_restrict and selected is not None
+
+    opt = torch.optim.Adam(model.parameters(), lr=cfg.unlearn.misalign_lr)
+    crit = nn.MSELoss()
+    cap = _Capture(module, reducer)
+    model.train()
+
+    losses = []
+    step = 0
+    while step < cfg.unlearn.misalign_steps:
+        for batch in forget_loader:
+            if step >= cfg.unlearn.misalign_steps:
+                break
+            opt.zero_grad(set_to_none=True)
+            forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
+            rep = cap.rep
+            if cfg.unlearn.misalign_target == "gaussian":
+                target = mean + std * torch.randn_like(rep)
+            else:  # retain_mean
+                target = mean.unsqueeze(0).expand_as(rep)
+            loss = cfg.unlearn.misalign_weight * crit(rep, target)
+            loss.backward()
+            if restrict:
+                for n_, p in model.named_parameters():
+                    if p.grad is not None and n_ in selected:
+                        p.grad.mul_(selected[n_].to(p.grad.dtype))
+            opt.step()
+            losses.append(loss.item())
+            step += 1
+    cap.remove()
+    if log:
+        log.info(f"misalign: {step} steps | loss {losses[0]:.4f} -> {losses[-1]:.4f}")
+    return {"steps": step, "loss_start": losses[0], "loss_end": losses[-1]}
