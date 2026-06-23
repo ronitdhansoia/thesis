@@ -61,3 +61,32 @@ def make_client_forget(partition: dict[int, list[int]], forget_client: int) -> F
                      meta={"forget_client": forget_client})
 
 
+def make_segment_forget(train_ds, partition: dict[int, list[int]],
+                        abs_range: tuple[int, int], overlap: str = "any") -> ForgetSet:
+    """Revoke an absolute time range. ``overlap`` selects which span must
+    intersect the range for a window to be forgotten: 'forecast' | 'input' | 'any'."""
+    kind = {"forecast": "forecast", "input": "input", "any": "full"}[overlap]
+    all_idx = sorted(i for ix in partition.values() for i in ix)
+    forget, retain = [], []
+    for i in all_idx:
+        (forget if _overlaps(window_span(train_ds, i, kind), abs_range) else retain).append(i)
+
+    forget_set = set(forget)
+    # a client is contaminated if any of its windows fall in the forget set
+    forget_clients = sorted(c for c, ix in partition.items()
+                            if any(i in forget_set for i in ix))
+    retain_clients = sorted(c for c in partition if c not in forget_clients)
+    return ForgetSet("segment", forget, retain, forget_clients, retain_clients,
+                     meta={"abs_range": abs_range, "overlap": overlap})
+
+
+def build_forget_set(train_ds, partition, unlearn_cfg) -> ForgetSet:
+    """Construct the forget set described by ``cfg.unlearn``."""
+    if unlearn_cfg.forget_level == "client":
+        return make_client_forget(partition, unlearn_cfg.forget_client)
+    if unlearn_cfg.forget_level == "segment":
+        if unlearn_cfg.forget_segment is None:
+            raise ValueError("unlearn.forget_segment (abs start,end) required for segment level")
+        return make_segment_forget(train_ds, partition, tuple(unlearn_cfg.forget_segment),
+                                   overlap="any")
+    raise ValueError(f"unknown forget_level '{unlearn_cfg.forget_level}'")
