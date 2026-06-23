@@ -67,3 +67,76 @@ def history_footprint(history, forget_clients, model) -> dict:
 
 
 # --------------------------------------------------------------- attention
+def _find_attention_layers(model):
+    """Return [(name, module)] for tslib AttentionLayer modules (Q/K/V/O proj)."""
+    out = []
+    for name, mod in model.named_modules():
+        if mod.__class__.__name__ == "AttentionLayer":
+            out.append((name, mod))
+    return out
+
+
+def attention_responsibility(model, forget_loader, retain_loader, cfg, device) -> dict:
+    """Per-parameter multiplier (>=1) boosting attention-projection params in
+    layers that concentrate more on forget inputs than retain inputs.
+
+    Concentration is the mean max-attention-weight per query (peakier attention =
+    more specialized). Returns all-ones for models with no attention (LSTM)."""
+    mult = {n: torch.ones_like(p) for n, p in model.named_parameters() if p.requires_grad}
+    layers = _find_attention_layers(model)
+    if not layers:
+        return mult
+
+    # capture attention concentration per layer via pre-hooks on the inner attention
+    concentration = {name: [] for name, _ in layers}
+    handles = []
+
+    def make_hook(name):
+        def hook(module, inputs):
+            # AttentionLayer.forward(queries, keys, values, attn_mask, ...)
+            q, k = inputs[0], inputs[1]
+            B, L, _ = q.shape
+            H = module.n_heads
+            qh = q.view(B, L, H, -1)
+            kh = k.view(B, k.shape[1], H, -1)
+            scale = 1.0 / (qh.shape[-1] ** 0.5)
+            scores = torch.einsum("blhe,bshe->bhls", qh, kh) * scale
+            attn = torch.softmax(scores, dim=-1)
+            concentration[name].append(attn.max(dim=-1).values.mean().item())
+        return hook
+
+    for name, mod in layers:
+        handles.append(mod.register_forward_pre_hook(make_hook(name)))
+
+    def run(loader):
+        model.eval()
+        with torch.no_grad():
+            for i, batch in enumerate(loader):
+                if i >= cfg.unlearn.fisher_batches:
+                    break
+                forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
+
+    for name in concentration:
+        concentration[name] = []
+    run(forget_loader)
+    forget_c = {n: (sum(v) / len(v) if v else 0.0) for n, v in concentration.items()}
+    for name in concentration:
+        concentration[name] = []
+    run(retain_loader)
+    retain_c = {n: (sum(v) / len(v) if v else 0.0) for n, v in concentration.items()}
+    for h in handles:
+        h.remove()
+
+    # boost = forget/retain concentration ratio, clamped to [1, 3]
+    name_to_module = dict(layers)
+    for lname in name_to_module:
+        ratio = forget_c[lname] / (retain_c[lname] + 1e-8)
+        boost = float(max(1.0, min(3.0, ratio)))
+        for pn, _ in name_to_module[lname].named_parameters():
+            full = f"{lname}.{pn}"
+            if full in mult:
+                mult[full] = mult[full] * boost
+    return mult
+
+
+# ---------------------------------------------------------------- combine
