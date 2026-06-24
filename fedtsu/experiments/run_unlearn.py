@@ -38,3 +38,10 @@ def _subset_mse(model, train_ds, idx, cfg, device):
     return evaluate(model, loader, cfg, device)["mse"]
 
 
+def parse_args():
+    p = argparse.ArgumentParser()
+    p.add_argument("--config", type=str, default=None)
+    p.add_argument("--set", nargs="*", default=[])
+    return p.parse_args()
+
+
