@@ -14,3 +14,30 @@ from ...engine import forward_batch
 from ..recover import recover_federated
 
 
+def gradient_ascent(model, train_ds, partition, loaders, forget_set, cfg, run_dir,
+                    device=None, log=None, steps=None, lr=None):
+    steps = steps or cfg.unlearn.misalign_steps
+    lr = lr or cfg.unlearn.misalign_lr
+    forget_loader = DataLoader(Subset(train_ds, forget_set.forget_idx),
+                               batch_size=cfg.train.batch_size, shuffle=True)
+    model.to(device).train()
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    crit = nn.MSELoss()
+    done = 0
+    while done < steps:
+        for batch in forget_loader:
+            if done >= steps:
+                break
+            opt.zero_grad(set_to_none=True)
+            y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
+                                          cfg.data.pred_len, device)
+            loss = -crit(y_hat, y_true)        # ascent: increase forget error
+            loss.backward()
+            opt.step()
+            done += 1
+    if log:
+        log.info(f"grad-ascent: {done} steps")
+    # recover utility on retain clients
+    recover_federated(model, train_ds, partition, loaders, forget_set.forget_clients,
+                      cfg, run_dir, device=device, log=log)
+    return model
