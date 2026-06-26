@@ -115,3 +115,14 @@ def compare(cfg, methods, log=None):
     return results
 
 
+def main():
+    args = parse_args()
+    cfg = Config.load(args.config) if args.config else Config()
+    cfg = cfg.override(["federated.enabled=true"] + (args.set or []))
+    log = get_logger()
+    log.info(f"device: {device_info()}")
+    return compare(cfg, args.methods, log)
+
+
+if __name__ == "__main__":
+    main()
