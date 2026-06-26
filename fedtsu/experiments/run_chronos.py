@@ -47,3 +47,21 @@ def _mia(model, streams, bs, device):
     return float(roc_auc_score(labels, scores))
 
 
+def _row(model, streams, bs, device):
+    return {
+        "forget_mse": C.eval_mse(model, *streams["forget"], bs, device),
+        "retain_mse": C.eval_mse(model, *streams["retain"], bs, device),
+        "test_mse": C.eval_mse(model, *streams["test"], bs, device),
+        "mia_auc": _mia(model, streams, bs, device),
+    }
+
+
+def parse_args():
+    p = argparse.ArgumentParser()
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--finetune-epochs", type=int, default=3)
+    p.add_argument("--context-len", type=int, default=256)
+    p.add_argument("--set", nargs="*", default=[])
+    return p.parse_args()
+
+
