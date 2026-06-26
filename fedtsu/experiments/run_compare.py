@@ -50,3 +50,68 @@ def _evaluate(model, train_ds, test_ds, fs, cfg, device, target_idx):
             "forget_mse": forget["mse"], "retain_mse": retain["mse"], "mia_auc": auc}
 
 
+def _test_loader(test_ds, cfg):
+    from torch.utils.data import DataLoader
+    return DataLoader(test_ds, batch_size=cfg.train.batch_size, shuffle=False)
+
+
+def compare(cfg, methods, log=None):
+    """Train one federated model, run every method through the eval harness, and
+    return {method: metrics}. Reusable by ablations / the full experiment matrix."""
+    log = log or get_logger()
+    set_seed(cfg.seed)
+    device = get_device(cfg.train.device)
+
+    loaders, meta = build_loaders(cfg)
+    train_ds, test_ds = meta["datasets"]["train"], meta["datasets"]["test"]
+    tgt = meta["target_idx"]
+    partition = partition_clients(len(train_ds), cfg.federated, seed=cfg.seed)
+    log.info(f"FL clients sizes={client_sizes(partition)}")
+
+    run_dir = os.path.join(cfg.out_dir, f"{cfg.tag}_{cfg.data.dataset}_{cfg.model.name}_compare")
+    os.makedirs(run_dir, exist_ok=True)
+
+    set_seed(cfg.seed)
+    global_model = build_model(cfg, meta["n_channels"])
+    global_model, hist = federated_train(global_model, train_ds, partition, loaders,
+                                          cfg, run_dir, device=device, log=log)
+    fs = build_forget_set(train_ds, partition, cfg.unlearn)
+    log.info(f"{fs}")
+
+    build_fn = lambda: build_model(cfg, meta["n_channels"])
+    ctx = Ctx(model=global_model, build_fn=build_fn, train_ds=train_ds, partition=partition,
+              loaders=loaders, forget_set=fs, history=hist, cfg=cfg, run_dir=run_dir,
+              device=device, log=log)
+
+    results = {}
+    results["original"] = _evaluate(global_model, train_ds, test_ds, fs, cfg, device, tgt)
+    results["original"].update({"comm_rounds": cfg.federated.rounds, "time_s": 0.0})
+
+    times = {}
+    for name in methods:
+        log.info(f"=== method: {name} ===")
+        set_seed(cfg.seed)
+        with Timer() as t:
+            m = run_method(name, ctx)
+        times[name] = t.elapsed
+        results[name] = _evaluate(m, train_ds, test_ds, fs, cfg, device, tgt)
+        results[name].update({"comm_rounds": comm_rounds(name, cfg), "time_s": t.elapsed})
+        log.info(f"{name}: mia={results[name]['mia_auc']:.3f} "
+                 f"test_mse={results[name]['test_mse']:.4f} "
+                 f"forget_mse={results[name]['forget_mse']:.4f} ({t.elapsed:.1f}s)")
+
+    # residual influence + speed-up relative to retrain
+    if "retrain" in results:
+        ref_forget = results["retrain"]["forget_mse"]
+        ref_time = times.get("retrain", 0.0)
+        for name, r in results.items():
+            r["residual"] = residual_influence(r["forget_mse"], ref_forget)
+            if name in times and ref_time:
+                r["speedup"] = speedup(times[name], ref_time)
+
+    from ..eval.report import format_table
+    log.info("\n" + format_table(results))
+    save_report(results, run_dir, tag=f"{cfg.data.dataset}_{cfg.model.name}")
+    return results
+
+
