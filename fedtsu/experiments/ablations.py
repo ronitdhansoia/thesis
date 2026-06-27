@@ -92,3 +92,48 @@ def dependency_length(rounds, clients, log):
     return rows
 
 
+def domain_generality(rounds, clients, log):
+    rows = {}
+    for ds in ["finance", "ETTh1"]:
+        log.info(f"[domain] {ds}")
+        res = compare(Config().override([
+            "federated.enabled=true", f"data.dataset={ds}", "federated.partition=by_segment",
+            f"federated.rounds={rounds}", f"federated.num_clients={clients}",
+            "train.local_epochs=1", "model.name=patchtst", "unlearn.forget_client=0",
+            "unlearn.recover_rounds=5"]), METHODS, log)
+        rows[ds] = summarize(res)
+    return rows
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--rounds", type=int, default=12)
+    p.add_argument("--clients", type=int, default=5)
+    p.add_argument("--only", nargs="*", default=["recurrent", "overlap", "deplen", "domain"])
+    args = p.parse_args()
+    log = get_logger()
+    out_dir = "results/ablations"
+    os.makedirs(out_dir, exist_ok=True)
+
+    blocks = {}
+    if "recurrent" in args.only:
+        blocks["Recurrent contrast"] = recurrent_contrast(args.rounds, args.clients, log)
+    if "overlap" in args.only:
+        blocks["Patch overlap"] = patch_overlap(args.rounds, args.clients, log)
+    if "deplen" in args.only:
+        blocks["Dependency length"] = dependency_length(args.rounds, args.clients, log)
+    if "domain" in args.only:
+        blocks["Domain generality"] = domain_generality(args.rounds, args.clients, log)
+
+    report = "\n\n".join(_table(name, rows) for name, rows in blocks.items())
+    log.info("\n" + report)
+    with open(os.path.join(out_dir, "ablations_table.txt"), "w") as f:
+        f.write(report + "\n")
+    with open(os.path.join(out_dir, "ablations.json"), "w") as f:
+        json.dump(blocks, f, indent=2)
+    log.info(f"saved ablations -> {out_dir}/ablations_table.txt")
+    return blocks
+
+
+if __name__ == "__main__":
+    main()
