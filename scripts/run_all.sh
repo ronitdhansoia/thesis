@@ -20,3 +20,7 @@ $PY fedtsu.experiments.run_compare --set model.name=patchtst data.dataset=financ
 echo "== [4/5] ablations + recurrent contrast =="
 $PY fedtsu.experiments.ablations --rounds 20 --clients 5
 
+echo "== [5/5] Chronos-2 foundation-model stream deletion (committed result) =="
+$PY fedtsu.experiments.run_chronos --device cpu --finetune-epochs 3
+
+echo "All done. Tables under results/."
