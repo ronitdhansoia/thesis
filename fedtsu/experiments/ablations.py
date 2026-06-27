@@ -53,3 +53,42 @@ def _table(title: str, rows: dict) -> str:
     return "\n".join(lines)
 
 
+def _base(cfg_overrides, rounds, clients):
+    return Config().override([
+        "federated.enabled=true", "data.dataset=finance", "federated.partition=by_segment",
+        f"federated.rounds={rounds}", f"federated.num_clients={clients}",
+        "train.local_epochs=1", "unlearn.forget_client=0", "unlearn.recover_rounds=5",
+    ] + cfg_overrides)
+
+
+def recurrent_contrast(rounds, clients, log):
+    """Patch/inverted transformers vs the LSTM: attribution should close less of
+    the gap under recurrence."""
+    rows = {}
+    for model in ["patchtst", "itransformer", "lstm"]:
+        log.info(f"[recurrent-contrast] {model}")
+        res = compare(_base([f"model.name={model}"], rounds, clients), METHODS, log)
+        rows[model] = summarize(res)
+    return rows
+
+
+def patch_overlap(rounds, clients, log):
+    rows = {}
+    for stride in [4, 8, 16]:                       # smaller stride = more patch overlap
+        log.info(f"[patch-overlap] stride={stride}")
+        res = compare(_base(["model.name=patchtst", f"model.stride={stride}"], rounds, clients),
+                      METHODS, log)
+        rows[f"stride={stride}"] = summarize(res)
+    return rows
+
+
+def dependency_length(rounds, clients, log):
+    rows = {}
+    for seq in [48, 96, 192]:
+        log.info(f"[dependency-length] seq_len={seq}")
+        res = compare(_base(["model.name=patchtst", f"data.seq_len={seq}"], rounds, clients),
+                      METHODS, log)
+        rows[f"seq_len={seq}"] = summarize(res)
+    return rows
+
+
