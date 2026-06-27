@@ -13,3 +13,10 @@ echo "== [2/5] federated training + forget set (PatchTST / finance) =="
 $PY fedtsu.experiments.run_federated --set model.name=patchtst data.dataset=finance \
     federated.num_clients=5 federated.rounds=20 federated.partition=by_segment
 
+echo "== [3/5] method vs baselines (the main comparison table) =="
+$PY fedtsu.experiments.run_compare --set model.name=patchtst data.dataset=finance \
+    federated.num_clients=5 federated.rounds=20 federated.partition=by_segment unlearn.forget_client=0
+
+echo "== [4/5] ablations + recurrent contrast =="
+$PY fedtsu.experiments.ablations --rounds 20 --clients 5
+
