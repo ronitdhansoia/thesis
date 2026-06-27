@@ -31,3 +31,37 @@ def _cfg(model="patchtst"):
     ])
 
 
+def test_config_override_roundtrip(tmp_path):
+    cfg = Config().override(["model.name=itransformer", "data.pred_len=36", "seed=7"])
+    assert cfg.model.name == "itransformer"
+    assert cfg.data.pred_len == 36 and cfg.seed == 7
+    p = tmp_path / "c.yaml"
+    cfg.save(str(p))
+    assert Config.load(str(p)).data.pred_len == 36
+
+
+def test_window_shapes():
+    cfg = _cfg()
+    df = _synthetic_df()
+    train, val, test = build_datasets(cfg, df, "OT")
+    assert train.n_channels == 4
+    seq_x, seq_y, mx, my = train[0]
+    assert seq_x.shape == (96, 4)
+    assert seq_y.shape == (48 + 24, 4)
+    assert mx.shape == (96, 4) and my.shape == (72, 4)
+    # forecast region maps to absolute indices
+    a, b = train.forecast_abs_range(0)
+    assert b - a == 24
+
+
+def test_all_models_forward():
+    df = _synthetic_df()
+    for name in ["patchtst", "itransformer", "lstm"]:
+        cfg = _cfg(name)
+        train, _, _ = build_datasets(cfg, df, "OT")
+        model = build_model(cfg, train.n_channels)
+        batch = [t.unsqueeze(0) for t in train[0]]  # batch size 1
+        y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
+                                      cfg.data.pred_len, torch.device("cpu"))
+        assert y_hat.shape == (1, 24, 4), f"{name} -> {tuple(y_hat.shape)}"
+        assert y_true.shape == (1, 24, 4)
