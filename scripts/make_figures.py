@@ -67,3 +67,54 @@ def fig_recurrent():
 
 
 # -------------------------------------------------------- Fig 3: ablations
+def fig_ablation():
+    ab = _load("results/ablations/ablations.json")
+    if not ab:
+        return
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+    if "Patch overlap" in ab:
+        po = ab["Patch overlap"]
+        strides = sorted(int(k.split("=")[1]) for k in po)
+        y = [po[f"stride={s}"]["forget_gap_closed"] for s in strides]
+        ax[0].plot(strides, y, "o-", color="#e34a33")
+        ax[0].set_xlabel("patch stride (larger = less overlap)")
+        ax[0].set_ylabel("forget-MSE gap closed")
+        ax[0].set_title("(a) Patch overlap")
+    if "Dependency length" in ab:
+        dl = ab["Dependency length"]
+        seqs = sorted(int(k.split("=")[1]) for k in dl)
+        y = [dl[f"seq_len={s}"]["forget_gap_closed"] for s in seqs]
+        ax[1].plot(seqs, y, "s-", color="#2b8cbe")
+        ax[1].set_xlabel("look-back length seq_len")
+        ax[1].set_ylabel("forget-MSE gap closed")
+        ax[1].set_title("(b) Dependency length")
+    fig.tight_layout(); fig.savefig(f"{OUT}/fig_ablation.png"); plt.close(fig)
+    print("wrote fig_ablation.png")
+
+
+# --------------------------------------------------------- Fig 4: Chronos
+def fig_chronos():
+    ch = _load("results/chronos2_deletion/chronos_results.json")
+    if not ch:
+        return
+    r = ch["results"]
+    stages = [s for s in ["zeroshot", "finetuned", "unlearned"] if s in r]
+    mia = [r[s]["mia_auc"] for s in stages]
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+    ax[0].bar(stages, mia, color=["#888", "#e34a33", "#2b8cbe"])
+    ax[0].axhline(0.5, ls="--", c="k", lw=1, label="no membership signal")
+    ax[0].set_ylabel("membership AUC"); ax[0].set_title("(a) Chronos-2 membership")
+    ax[0].legend(fontsize=8)
+    x = np.arange(len(stages)); w = 0.25
+    for i, key in enumerate(["forget_mse", "retain_mse", "test_mse"]):
+        ax[1].bar(x + (i - 1) * w, [r[s][key] for s in stages], w, label=key.split("_")[0])
+    ax[1].set_xticks(x); ax[1].set_xticklabels(stages)
+    ax[1].set_ylabel("MSE"); ax[1].set_title("(b) Chronos-2 forecast error")
+    ax[1].legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(f"{OUT}/fig_chronos.png"); plt.close(fig)
+    print("wrote fig_chronos.png")
+
+
+if __name__ == "__main__":
+    fig_comparison(); fig_recurrent(); fig_ablation(); fig_chronos()
+    print("figures ->", OUT)
