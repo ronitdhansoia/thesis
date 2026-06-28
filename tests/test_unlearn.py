@@ -41,3 +41,30 @@ def _tiny_cfg():
     ])
 
 
+def test_ssd_never_increases_magnitude():
+    lin = nn.Linear(4, 4, bias=False)
+    before = lin.weight.detach().clone()
+    # force selection everywhere: forget importance >> retain importance
+    fimp = {"weight": torch.ones(4, 4) * 10.0}
+    oimp = {"weight": torch.ones(4, 4) * 1.0}
+    stats = apply_ssd(lin, fimp, oimp, alpha=1.0, lam=0.1)
+    after = lin.weight.detach()
+    assert stats["n_dampened"] == 16
+    assert torch.all(after.abs() <= before.abs() + 1e-9)   # only shrinks
+
+
+def test_fisher_shapes_nonneg():
+    cfg = _tiny_cfg()
+    df = _df()
+    train, _, _ = build_datasets(cfg, df, "OT")
+    model = build_model(cfg, train.n_channels)
+    from torch.utils.data import DataLoader
+    loader = DataLoader(train, batch_size=16)
+    imp = fisher_diagonal(model, loader, cfg, torch.device("cpu"), max_batches=3)
+    pnames = {n for n, _ in model.named_parameters()}
+    assert set(imp) == pnames
+    for n, p in model.named_parameters():
+        assert imp[n].shape == p.shape
+        assert torch.all(imp[n] >= 0)            # grad^2 is non-negative
+
+
