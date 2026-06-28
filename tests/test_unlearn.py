@@ -68,3 +68,37 @@ def test_fisher_shapes_nonneg():
         assert torch.all(imp[n] >= 0)            # grad^2 is non-negative
 
 
+def test_history_footprint_accumulates():
+    g = {"w": torch.zeros(3)}
+    from fedtsu.federated.history import History
+
+    class M(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = nn.Parameter(torch.zeros(3))
+
+    h = History("/tmp/_fp_test", enabled=True)
+    h.start_round(0, {"w": torch.zeros(3)})
+    h.record_client(0, 1, {"w": torch.tensor([1.0, 0.0, 2.0])}, 5)
+    fp = history_footprint(h, [1], M())
+    assert torch.allclose(fp["w"], torch.tensor([1.0, 0.0, 4.0]))   # squared deltas
+
+
+def test_pipeline_runs_end_to_end(tmp_path):
+    cfg = _tiny_cfg()
+    set_seed(cfg.seed)
+    loaders, meta = build_loaders(cfg)
+    train_ds = meta["datasets"]["train"]
+    part = partition_clients(len(train_ds), cfg.federated, seed=cfg.seed)
+    model = build_model(cfg, meta["n_channels"])
+    model, hist = federated_train(model, train_ds, part, loaders, cfg, str(tmp_path),
+                                  device=torch.device("cpu"))
+    before = copy.deepcopy(model.state_dict())
+    fs = build_forget_set(train_ds, part, cfg.unlearn)
+    stats = unlearn(model, train_ds, part, loaders, fs, cfg, str(tmp_path),
+                    history=hist, device=torch.device("cpu"))
+    assert set(stats) == {"attribution", "misalign", "dampening"}
+    assert stats["attribution"]["n_total"] > 0
+    # the model actually changed
+    changed = any(not torch.equal(before[k], v) for k, v in model.state_dict().items())
+    assert changed
