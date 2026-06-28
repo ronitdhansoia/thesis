@@ -32,3 +32,16 @@ experiments/           run_centralized, run_federated, run_unlearn, run_compare,
                        ablations, run_chronos
 ```
 
+## Key design decisions (and why)
+
+- **Hand-rolled FedAvg, not Flower** — we need direct per-round access to client updates
+  for attribution and FedEraser; the history store is built into the loop.
+- **tslib models, own data layer** — tslib's data loaders use a pandas API removed in
+  pandas ≥2; we reuse only the (faithful) model code and window data ourselves.
+- **by-segment partitioning** — the only regime where forgetting is measurable; under IID
+  even the retrain gold standard shows no forget signal.
+- **Restricted misalignment** — misalignment must edit only the attribution-localized
+  parameters, else it destroys retain utility (this was the single biggest tuning lesson).
+- **Validated defaults** live in `UnlearnConfig` (`utils/config.py`); Chronos overrides
+  live in `run_chronos.py`.
+
