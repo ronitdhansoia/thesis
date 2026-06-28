@@ -66,3 +66,29 @@ def test_history_roundtrip(tmp_path):
     assert h2.sizes[(0, 2)] == 10
 
 
+def test_client_forget_disjoint():
+    part = {0: [0, 1, 2], 1: [3, 4], 2: [5, 6, 7]}
+    fs = make_client_forget(part, forget_client=1)
+    assert fs.forget_idx == [3, 4]
+    assert fs.retain_idx == [0, 1, 2, 5, 6, 7]
+    assert fs.forget_clients == [1] and fs.retain_clients == [0, 2]
+
+
+def test_segment_forget_patch_overlap():
+    ds = _train_ds()
+    part = partition_clients(len(ds), _fed_cfg(4, "by_segment"))
+    # revoke a small absolute range in the middle of the series
+    lo = int(ds.abs_index[len(ds) // 2])
+    abs_range = (lo, lo + 10)
+
+    any_fs = make_segment_forget(ds, part, abs_range, overlap="any")
+    fc_fs = make_segment_forget(ds, part, abs_range, overlap="forecast")
+    # 'any' (input ∪ forecast) must be a superset of 'forecast'-only: windows whose
+    # look-back overlaps the revoked range but whose forecast doesn't are caught
+    # only by 'any' — this is the patch-overlap / temporal-dependence contamination.
+    assert set(fc_fs.forget_idx).issubset(set(any_fs.forget_idx))
+    assert len(any_fs.forget_idx) >= len(fc_fs.forget_idx)
+    # every forgotten window genuinely intersects the range under its policy
+    for i in fc_fs.forget_idx:
+        s, e = window_span(ds, i, "forecast")
+        assert s < abs_range[1] and abs_range[0] < e
