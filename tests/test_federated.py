@@ -31,3 +31,38 @@ def _fed_cfg(num_clients=4, partition="iid"):
                               f"federated.partition={partition}"]).federated
 
 
+def test_partition_disjoint_cover():
+    for scheme in ["iid", "by_segment"]:
+        part = partition_clients(100, _fed_cfg(4, scheme), seed=1)
+        allidx = [i for ix in part.values() for i in ix]
+        assert sorted(allidx) == list(range(100))     # cover
+        assert len(set(allidx)) == 100                  # disjoint
+        assert len(part) == 4
+    # by_segment must keep contiguous, temporally ordered blocks
+    seg = partition_clients(100, _fed_cfg(4, "by_segment"), seed=1)
+    assert seg[0][-1] < seg[1][0] < seg[2][0] < seg[3][0]
+
+
+def test_weighted_average():
+    a = {"w": torch.ones(3)}
+    b = {"w": torch.zeros(3)}
+    out = weighted_average_states([a, b], [3.0, 1.0])
+    assert torch.allclose(out["w"], torch.full((3,), 0.75))
+
+
+def test_history_roundtrip(tmp_path):
+    g = {"w": torch.zeros(4), "b": torch.zeros(2)}
+    local = {"w": torch.arange(4.0), "b": torch.ones(2)}
+    h = History(str(tmp_path), enabled=True)
+    h.start_round(0, g)
+    h.record_client(0, 2, local, n_samples=10)
+    h.finalize(1)
+
+    delta = state_delta(local, g)
+    assert torch.allclose(delta["w"], torch.arange(4.0))
+    h2 = History.from_dir(str(tmp_path))
+    assert h2.rounds_for_client(2) == [0]
+    assert torch.allclose(h2.load_delta(0, 2)["w"], torch.arange(4.0))
+    assert h2.sizes[(0, 2)] == 10
+
+
