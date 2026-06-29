@@ -1,0 +1,85 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\rhead{\small Federated Temporal Unlearning}
+\lhead{\small Research Proposal}
+\cfoot{\thepage}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\R}{\mathcal{R}}
+
+\begin{document}
+
+%================================================================ TITLE
+\begin{titlepage}
+\centering
+\vspace*{1.2cm}
+{\large\scshape Birla Institute of Technology and Science, Pilani, Dubai Campus\par}
+{\itshape Department of Computer Science\par}
+\vspace{1.8cm}
+{\Large\bfseries Federated Temporal Unlearning for\\[0.3em] Transformer Forecasters\par}
+\vspace{0.5cm}
+{\large Revoking proprietary data streams from patch-based and foundation\\ time-series models, with verifiable forgetting under federation\par}
+\vspace{1.6cm}
+{\large\bfseries Research Proposal\par}
+\vspace{0.4cm}
+{\itshape Submitted for supervision of the B.E.\ Computer Science thesis\par}
+\vspace{2.2cm}
+\begin{tabular}{rl}
+\textbf{Proposed by:} & Ronit Dhansoia, B.E.\ Computer Science \\[0.3em]
+\textbf{Submitted to:} & Dr.\ Elakkiya R \\[0.3em]
+ & Department of Computer Science \\[0.3em]
+\textbf{Target Venue:} & IEEE TNSE (Special Issue, FL \& Unlearning) \\
+\end{tabular}
+\vfill
+{\large June 2026\par}
+\end{titlepage}
+
+%================================================================ COVER NOTE
+\section*{Preface}
+\emph{Respected Dr.\ Elakkiya,}
+
+I am writing to propose a thesis on federated unlearning for time-series forecasting. The
+topic grows out of your work on federated time-series and stock prediction, and it carries
+that line forward into the fast-moving area of machine unlearning. The problem strikes me as
+both timely and genuinely open. There is still no way to take one client's data back out of a
+forecasting model once several parties have trained it together, even though the law in several
+places now requires exactly that. In the pages that follow I set out why the problem matters,
+where the gap lies, and how I propose to approach it. I would be very grateful for your
+guidance, and for your approval to take it on.
+
+\hfill \emph{Ronit Dhansoia}
+
+\vspace{0.5em}
+\hrule
+
+%================================================================ 1 BACKGROUND
+\section{Background and Motivation}
+Machine unlearning is the problem of taking one contributor's influence back out of a trained
+model without paying the full price of retraining it. Over the last few years it has become
+reasonably well understood for classification, generative, graph and federated models. A lot
+of that momentum comes from regulation. GDPR Article~17 gives individuals a right to be
+forgotten, the UAE PDPL places similar duties on data holders, and licensing contracts in
+finance and energy increasingly let a provider revoke a stream whenever it chooses. In all of
+these cases, revocation is something a deployed system has to support, not an edge case it can
+quietly ignore.
+
+Time-series forecasting has been left out of this progress. Suppose a client institution, or
+a cohort of smart meters, decides to pull its proprietary stream out of a model that several
+parties trained together. Retraining from scratch is not an option, because the revoked data
+is exactly what is no longer available to retrain on. And as things stand, once the model is
+federated there is no method that can delete that contributor's influence at all. Closing
+that gap is what this thesis is about.
+
+%================================================================ 2 GAP
