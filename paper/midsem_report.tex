@@ -1,0 +1,119 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\rhead{\small Federated Temporal Unlearning}
+\lhead{\small Mid-Semester Report}
+\cfoot{\thepage}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\R}{\mathcal{R}}
+
+\begin{document}
+
+%================================================================ TITLE
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\large\scshape Birla Institute of Technology and Science, Pilani --- Dubai Campus\par}
+{\itshape Department of Computer Science\par}
+\vspace{2.0cm}
+{\Large\bfseries Federated Temporal Unlearning for\\[0.3em] Transformer Forecasters\par}
+\vspace{0.6cm}
+{\large Revoking proprietary data streams from patch-based and foundation\\ time-series models, with verifiable forgetting under federation\par}
+\vspace{1.5cm}
+{\large\bfseries Mid-Semester Progress Report\par}
+\vspace{2.5cm}
+\begin{tabular}{rl}
+\textbf{Student:} & Ronit Dhansoia \\[0.3em]
+\textbf{Programme:} & B.E. Computer Science \\[0.3em]
+\textbf{Supervisor:} & Dr.\ Elakkiya R \\[0.3em]
+\textbf{Target Venue:} & IEEE TNSE (Special Issue, FL \& Unlearning) \\
+\end{tabular}
+\vfill
+{\large June 2026\par}
+\end{titlepage}
+
+%================================================================ ABSTRACT
+\section*{Abstract}
+Machine unlearning removes a specific contributor's influence from a trained model
+without full retraining. The field has matured for classification, generative, graph
+and federated models, but time-series forecasting remains an exception, and no prior
+method addresses \emph{federated} forecasting or pretrained \emph{foundation} models.
+This report documents the work completed at the mid-semester stage toward filling that
+gap. We have (i) formalized stream-revocation semantics for sequential data under patch
+overlap and temporal dependence at client and segment level; (ii) implemented a complete
+federated training and unlearning system (\texttt{fedtsu}) whose method localizes a
+revoked client's footprint through attention and Fisher attribution over stored federated
+update histories, misaligns its representation toward an uninformative target, dampens the
+most-responsible parameters, and recovers utility on retain clients only; and (iii) built
+a verification suite based on a window-level membership-inference attack (MIA) and
+residual-influence measurement against full retraining. On federated PatchTST/iTransformer
+forecasters the method closes the majority of the membership gap toward the retrain gold
+standard while preserving utility at $3\times$ fewer communication rounds, and it deletes a
+LoRA-fine-tuned stream from Chronos-2-small back to membership AUC $\approx 0.5$ --- the
+first deliberate unlearning result on a time-series foundation model. All results are
+single-seed and laptop-scale; seed-averaging and scale-up are the remaining work.
+
+\tableofcontents
+\newpage
+
+%================================================================ 1 INTRO
+\section{Introduction and Motivation}
+Regulatory and contractual drivers --- GDPR Article~17, the UAE PDPL, and data-licensing
+revocation clauses in finance and energy --- make \emph{stream revocation} a deployment
+requirement rather than a hypothetical. When a client institution or a smart-meter cohort
+revokes its proprietary stream from a collaboratively trained forecaster, retraining from
+scratch is infeasible: the revoked data is, by definition, no longer available.
+
+Three observations frame the project:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{No federated unlearning exists for forecasting.} The two centralized works
+  that define the frontier (Xu \& Teng 2024; TS-Unlearn, Wang et al.\ 2026) treat windowed
+  samples as effectively independent and do not address federation or foundation models.
+  \item \textbf{Attribution belongs on transformers, not recurrence.} Recurrent forecasters
+  smear a contributor's influence across hidden states through backpropagation-through-time;
+  patch-based transformers localize the footprint through attention, where gradient and
+  Fisher attribution stay stable. We confirm this empirically (Section~\ref{sec:results}).
+  \item \textbf{Foundation models have no deletion path.} Chronos, TimesFM and Moirai
+  exhibit catastrophic forgetting under sequential fine-tuning yet expose no deliberate
+  mechanism to erase a single fine-tuning stream.
+\end{enumerate}
+
+%================================================================ 2 RELATED
+\section{Related Work}
+\textbf{Machine unlearning.} Exact unlearning retrains on the retained data; approximate
+unlearning edits a trained model to remove a contributor's influence. Selective Synaptic
+Dampening (SSD, Foster et al.) uses the diagonal Fisher information to dampen parameters
+disproportionately important to the forget set, without retraining. Influence-function
+unlearning (Koh \& Liang; Xu \& Teng for load forecasting) applies a Newton step to undo a
+sample's contribution.
+
+\textbf{Forecasting unlearning.} Xu \& Teng (2024) apply influence-function unlearning to
+linear/CNN/MLP-Mixer load forecasters. TS-Unlearn (2026) drives erased predictions toward a
+Gaussian noise distribution with a dual objective. Both are centralized.
+
+\textbf{Federated unlearning.} FedEraser (2021) reconstructs the global model without a
+revoked client by calibrating stored historical updates. Existing federated unlearning
+targets classification, not forecasting.
+
+\textbf{Time-series transformers and foundation models.} PatchTST (2023) tokenizes a series
+into patches with a channel-independent encoder; iTransformer (2024) inverts the dimensions
+into variate tokens. Chronos-2 is a pretrained transformer forecaster supporting LoRA
+fine-tuning. None exposes an unlearning path.
+
+%================================================================ 3 PROBLEM
