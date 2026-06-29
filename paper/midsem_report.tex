@@ -275,3 +275,63 @@ on a time-series foundation model.
 \end{figure}
 
 %================================================================ 7 CHALLENGES
+\section{Challenges Encountered}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Off-the-shelf SSD does not transfer to forecasting.} Forecasting knowledge
+  is shared across the network (unlike class-unlearning, where a class has dedicated
+  neurons), so naive dampening hurts the retain stream as much as the forget stream. The
+  resolution --- and the single biggest design lesson --- was to \emph{restrict
+  representation misalignment to the attribution-localized parameters}.
+  \item \textbf{Choosing a measurable regime.} Under IID client partitioning, forgetting is
+  undetectable even for the gold standard; by-segment partitioning is required.
+  \item \textbf{Reproducing baselines without code.} FedEraser and TS-Unlearn have no public
+  implementation and were rebuilt from their papers (calibration-from-history and the
+  Gaussian dual objective, respectively).
+  \item \textbf{Foundation-model integration.} Chronos-2 has a bespoke forward interface;
+  LoRA on its attention projections gave both a memorizable stream and a localized deletion
+  target.
+\end{itemize}
+
+%================================================================ 8 WORK PLAN
+\section{Work Completed and Remaining}
+\textbf{Completed.} Formal revocation semantics (O1); the full federated training and
+four-step unlearning system with the update-history store; five baselines; the
+verification suite; the centralized Chronos-2 deletion (the committed foundation-model
+result); ablations and the recurrent contrast; and a reproducible codebase with tests.
+
+\textbf{Remaining.}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Seed-averaged, scaled results} --- all numbers here are single-seed and
+  laptop-scale; final tables will report mean$\pm$std over $\ge5$ seeds at the full
+  client/round budget.
+  \item \textbf{Federated Chronos reach} --- extend the foundation-model deletion from the
+  committed centralized result to a federated setting.
+  \item \textbf{Generality} --- add the UCI ECL electricity benchmark alongside ETT.
+  \item \textbf{Manuscript and submission} --- finalize the IEEE TNSE manuscript and post an
+  arXiv preprint for priority.
+\end{enumerate}
+
+%================================================================ 9 CONCLUSION
+\section{Conclusion}
+At the mid-semester stage we have delivered formal stream-revocation semantics, a working
+federated transformer unlearning algorithm differentiated from centralized prior work, a
+verification protocol, and the first deliberate foundation-model time-series deletion. The
+method closes the majority of the membership gap toward full retraining at a fraction of the
+communication cost, and the recurrent contrast empirically supports the thesis's central
+premise that attention-based localization is the enabler. The remaining work is primarily
+experimental scale-up and writing rather than new system design.
+
+%================================================================ REFS
+\begin{thebibliography}{9}\small
+\bibitem{xt} W.\ Xu, F.\ Teng. Task-aware machine unlearning and its application in load forecasting. \emph{IEEE Trans.\ Power Syst.} 39(6), 2024.
+\bibitem{ts} Z.\ Wang et al. TS-Unlearn: a dual-objective unlearning framework for time series forecasting. Springer, 2026.
+\bibitem{kar} N.\ Karaouli et al. Are time series foundation models susceptible to catastrophic forgetting? arXiv:2510.00809, 2025.
+\bibitem{chronos} A.\ F.\ Ansari et al. Chronos: learning the language of time series. \emph{TMLR}, 2024.
+\bibitem{patchtst} Y.\ Nie et al. A time series is worth 64 words (PatchTST). \emph{ICLR}, 2023.
+\bibitem{itrans} Y.\ Liu et al. iTransformer: inverted transformers for time series forecasting. \emph{ICLR}, 2024.
+\bibitem{fedavg} B.\ McMahan et al. Communication-efficient learning from decentralized data (FedAvg). \emph{AISTATS}, 2017.
+\bibitem{federaser} G.\ Liu et al. FedEraser: data privacy via machine unlearning in federated learning. \emph{IWQoS}, 2021.
+\bibitem{ssd} J.\ Foster et al. Fast machine unlearning without retraining through selective synaptic dampening. \emph{AAAI}, 2024.
+\end{thebibliography}
+
+\end{document}
