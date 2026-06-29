@@ -83,3 +83,94 @@ federated there is no method that can delete that contributor's influence at all
 that gap is what this thesis is about.
 
 %================================================================ 2 GAP
+\section{Research Gap and Problem Statement}
+Three observations shape the project.
+
+The first is simply that federated unlearning for forecasting does not exist yet. Two
+centralized papers mark the current frontier. Xu and Teng (2024) bring influence-function
+unlearning to load forecasters, and TS-Unlearn (Wang et al., 2026) pushes the predictions on
+erased data toward a Gaussian noise distribution. Both of them treat each sliding window as
+if it were an independent sample, and neither says anything about federation or about
+pretrained foundation models.
+
+The second is that attribution suits transformers far better than it suits recurrent models.
+A recurrent forecaster spreads a contributor's influence across its hidden states through
+backpropagation through time, which leaves any influence estimate noisy and hard to trust. A
+patch-based transformer does the opposite. It concentrates that footprint in its attention,
+where gradient and Fisher attribution behave well. I expect the architecture to turn out to
+be part of the solution rather than an implementation detail, and testing that expectation is
+one of the things I want the thesis to do.
+
+The third is that foundation models give you no way out. Chronos, TimesFM and Moirai all
+forget catastrophically when they are fine-tuned in sequence, yet not one of them exposes a
+deliberate mechanism for erasing a single fine-tuning stream.
+
+\textbf{Problem statement.} \emph{Given a transformer forecaster that several clients trained
+together, I want a method that removes a revoked client's influence, so that the result
+behaves like a model retrained without that client, while never retraining from scratch,
+never touching the revoked data, and never asking the revoked client to take part again.}
+
+%================================================================ 3 OBJECTIVES
+\section{Research Questions and Objectives}
+\textbf{RQ1.} How should a ``forget set'' be defined for sequential data, where windows
+overlap each other and each one carries temporal dependence into its forecast, at both client
+and segment level?\\
+\textbf{RQ2.} Can a revoked client's footprint be located through attention and Fisher
+attribution over stored federated update histories, and then removed without retraining?\\
+\textbf{RQ3.} How is forgetting actually verified for forecasting, and how does the method
+compare with full retraining on forget quality, on utility, and on communication cost?\\
+\textbf{RQ4.} Does a deliberate deletion mechanism carry over to a pretrained time-series
+foundation model?
+
+These map onto four objectives. O1 is to formalize stream revocation, both centralized and
+federated. O2 is to design the federated transformer unlearning algorithm. O3 is to build a
+verification protocol, using window-level membership inference and residual influence, that
+measures everything against full retraining. O4 is to delete a fine-tuned stream from a
+foundation model, Chronos-2.
+
+%================================================================ 4 METHOD
+\section{Proposed Methodology}
+\subsection{Formalizing revocation (O1)}
+A series windowed with look-back $L$ and horizon $H$ gives window $i$ an input span
+$[i,i{+}L)$, a forecast span $[i{+}L,i{+}L{+}H)$, and a full span that is the union of the
+two. In the federated setting client $c$ owns an index set $\mathcal{I}_c$. Revoking that
+client would produce a forget set $\F=\mathcal{I}_c$ and a retain set $\R$ made up of every
+other client's windows. I also plan to support revoking a span of time rather than a whole
+client, through an overlap policy that decides when patch overlap or temporal dependence has
+contaminated a neighbouring window.
+
+\subsection{The unlearning algorithm (O2)}
+Training would use FedAvg. While it runs, I plan to store two things every round: the global
+snapshot, and each client's parameter delta. Together these make up what I call the update
+history, and the method is built around it. Unlearning would then proceed in four steps.
+
+\textbf{Step 1, attribution.} I would fold three signals into a single forget importance for
+every parameter. The first is the diagonal Fisher information on the forget set, read against
+the same quantity on the retain set. The second is a federated history footprint, which
+records how much the revoked client actually moved each parameter during training, something a
+purely centralized method never gets to see. The third is an attention responsibility term
+that asks how much more strongly each attention layer concentrates on the forget inputs than
+on the retain inputs.
+
+\textbf{Step 2, representation misalignment}, restricted to the parameters that attribution
+flags. This would nudge the revoked stream's internal representation toward an uninformative
+target estimated from the retain clients. Keeping it restricted to the localized parameters is
+meant to stop it from harming the rest of the model.
+
+\textbf{Step 3, selective synaptic dampening.} This would scale down the most responsible
+parameters and would never scale any of them up.
+
+\textbf{Step 4, recovery}, a short run of FedAvg over the retain clients only. The revoked
+client takes no part in it and supplies no data.
+
+\subsection{Verification (O3) and the foundation model (O4)}
+I plan to check forgetting in two ways. After deletion, a window-level membership inference
+attack should be unable to tell the revoked windows apart from data the model never trained
+on, which would show up as an AUC close to 0.5. Residual influence would be measured directly
+against a fully retrained model. Alongside those I would track ordinary utility, namely MSE,
+MAE and directional accuracy, together with the communication cost in rounds. For the
+foundation-model question I intend to fine-tune a stream into Chronos-2-small with LoRA and
+then delete it using the centralized form of the method, reaching toward a federated version
+if time allows.
+
+%================================================================ 5 WORKPLAN
