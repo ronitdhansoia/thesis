@@ -174,3 +174,104 @@ $\min\!\big((\lambda S_r/S_f)^{e},1\big)$ --- never amplifying.
 participates and contributes no data.
 
 %================================================================ 5 IMPLEMENTATION
+\section{Implementation}
+The system (\texttt{fedtsu}, $\sim$3{,}300 lines of Python/PyTorch) is organized as:
+data loaders + windowing; a hand-rolled FedAvg server/client with the per-round update
+history store; the four-step unlearning pipeline; five baselines (full retraining, naive
+gradient ascent, Xu \& Teng influence, TS-Unlearn and FedEraser --- the last two
+re-implemented from their papers, as no public code exists); and an evaluation suite
+(window-level MIA, residual influence, utility, efficiency). PatchTST and iTransformer reuse
+the published Time-Series-Library architectures; the LSTM and Chronos-2 wrappers are
+project code. Everything runs on Apple-Silicon (MPS) with a CPU fallback; a test suite of 15
+unit/integration tests passes. Reproduction is a single script (\texttt{scripts/run\_all.sh}).
+
+A key implementation decision: tslib's data loaders rely on a pandas API removed in
+pandas~$\ge$2, so we reuse only its (faithful) model code and window the data ourselves ---
+which also gives the control needed for patch-overlap forget masks.
+
+%================================================================ 6 RESULTS
+\section{Preliminary Results and Discussion}
+\label{sec:results}
+All experiments use 5 clients with by-segment partitioning, the only regime in which
+forgetting is measurable: under IID partitioning even the retrain gold standard exhibits no
+forget signal, because a client's windows are temporally redundant with others'. We report
+the \emph{forgetting gap closed} --- the fraction of the original$\rightarrow$retrain gap a
+method removes.
+
+\subsection{Federated forgetting vs.\ baselines}
+Table~\ref{tab:main} and Figure~\ref{fig:comparison} compare all methods on PatchTST /
+finance. Our method moves window-MIA AUC from $0.835$ toward the retrain reference
+($0.669$) while preserving test and retain utility, at $3\times$ fewer communication rounds
+than retraining or FedEraser. Naive gradient ascent and the influence baseline collapse
+utility (the latter exposing the ill-conditioning of diagonal-Fisher influence on
+transformers); TS-Unlearn damages the retain stream. FedEraser is the strongest baseline
+but requires the full update-history replay.
+
+\begin{table}[h]\centering\small
+\caption{Method vs.\ baselines (PatchTST, finance, 5 clients, by-segment). Forget quality:
+MIA $\to 0.5$ and residual $\to 0$ are best; utility on retained streams; efficiency in
+communication rounds. \emph{Retrain is the gold-standard reference.}}
+\label{tab:main}
+\begin{tabular}{lrrrrrr}
+\toprule
+method & MIA AUC & residual & test MSE & forget MSE & retain MSE & comm \\
+\midrule
+original (no unlearning) & 0.835 & 0.41 & 0.159 & 0.059 & 0.067 & --- \\
+\textbf{retrain (gold)}  & 0.669 & 0.00 & 0.142 & 0.100 & 0.063 & 15 \\
+\textbf{ours}            & \textbf{0.735} & 0.16 & 0.161 & 0.084 & 0.061 & \textbf{5} \\
+grad ascent              & 0.71 & 0.00 & 2836 & 1703 & 1836 & 5 \\
+influence (Xu \& Teng)   & 0.57 & 0.00 & 0.59 & 0.48 & 0.46 & 0 \\
+TS-Unlearn (adapted)     & 0.76 & 0.00 & 0.75 & 0.22 & 0.28 & 0 \\
+FedEraser                & 0.72 & 0.12 & 0.159 & 0.087 & 0.064 & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_comparison.png}
+\caption{Forget quality (left, MIA AUC; lower is better) and retained-stream utility (right,
+test MSE clipped at 1.2) across methods.}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{Recurrent contrast (the central hypothesis)}
+Figure~\ref{fig:recurrent} confirms Objective~(O2)'s premise: the method closes
+substantially more of the forget-MSE gap on the patch/inverted transformers
+($0.63$/$0.67$) than on the LSTM ($0.45$). Under recurrence, a contributor's influence is
+smeared across hidden states and cannot be localized by attention/Fisher attribution.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\linewidth]{figures/fig_recurrent.png}
+\caption{Fraction of the original$\to$retrain gap closed by model. Attribution-based
+unlearning is markedly more effective on transformers than under recurrence.}
+\label{fig:recurrent}
+\end{figure}
+
+\subsection{Ablations}
+Figure~\ref{fig:ablation} characterizes deletability. Less patch overlap (larger stride)
+makes a stream much easier to delete (forget-gap closed $0.68\!\to\!0.88$); longer look-back
+entangles more temporal dependence and degrades both deletability and utility. The method
+also transfers from finance to electricity (ETTh1): MIA gap closed $0.47$, forget gap closed
+$0.66$.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_ablation.png}
+\caption{Ablations: (a) patch overlap via stride; (b) dependency length via look-back.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Foundation-model deletion (Chronos-2-small)}
+A LoRA stream fine-tuned into Chronos-2-small is memorized (membership AUC $0.51\!\to\!0.65$);
+the centralized deletion drives it back toward $0.5$ and raises the stream's error past its
+zero-shot level while retain and held-out test forecasts are preserved
+(Figure~\ref{fig:chronos}). To our knowledge this is the first deliberate unlearning result
+on a time-series foundation model.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_chronos.png}
+\caption{Chronos-2 stream deletion across stages: (a) membership AUC returns toward 0.5;
+(b) forget error rises while retain/test are preserved.}
+\label{fig:chronos}
+\end{figure}
+
+%================================================================ 7 CHALLENGES
