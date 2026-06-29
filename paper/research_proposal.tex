@@ -174,3 +174,41 @@ then delete it using the centralized form of the method, reaching toward a feder
 if time allows.
 
 %================================================================ 5 WORKPLAN
+\section{Proposed Work Plan}
+I expect the work to unfold in a few stages over the semester.
+
+First, I will fix the revocation semantics formally and build the federated training pipeline,
+along with the baselines, on a financial testbed and an electricity one. Next, I will develop
+the temporal attribution and the representation-misalignment algorithm, and run the
+experiments that test it, including a contrast against a recurrent model and ablations on
+patch overlap and on dependency length. After that, I will build the verification suite around
+the window-level membership-inference attack and residual influence, and attempt the deletion
+of a fine-tuned stream from Chronos-2-small, beginning in the centralized setting and reaching
+toward a federated one. Finally, I will prepare the manuscript, post an arXiv preprint to
+establish priority, and submit to the target venue.
+
+%================================================================ 6 CONTRIBUTIONS
+\section{Expected Contributions and Significance}
+If the work goes as planned, the thesis would offer three things. The first is a federated
+unlearning framework for time-series forecasting, bringing together formal revocation
+semantics, a federated transformer algorithm, and a verification protocol. The second is a
+deliberate unlearning result on a time-series foundation model, by treating a LoRA adapter as
+the localized object to delete. The third is an answer to a question I find genuinely
+interesting in its own right, namely whether the architecture of a forecaster decides how
+cleanly it can be unlearned, with the expectation that attention-based localization will
+succeed where recurrence struggles.
+
+The work is also timely in a practical sense, because it speaks to verifiable and
+communication-efficient revocation under regulation. It would extend your federated
+time-series line into unlearning, and it builds on my earlier framework that brought together
+differential privacy, machine unlearning and influence functions, as well as on my work on
+volatility forecasting with transfer learning.
+
+%================================================================ 7 VENUE
+\section{Target Venue and Dissemination}
+The primary target is the IEEE TNSE Special Issue on Federated Machine Learning and Unlearning
+for Privacy-Preserving Networked Intelligence, whose scope fits the work closely. IEEE TKDE and
+Expert Systems with Applications are sensible alternates. I plan to post an arXiv preprint once
+the main results are in, so that priority is on record before submission.
+
+\end{document}
