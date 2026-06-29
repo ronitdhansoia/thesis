@@ -45,3 +45,8 @@ experiments/           run_centralized, run_federated, run_unlearn, run_compare,
 - **Validated defaults** live in `UnlearnConfig` (`utils/config.py`); Chronos overrides
   live in `run_chronos.py`.
 
+## Tuning knobs (`cfg.unlearn`)
+
+`dampen_alpha` (selection sparsity ↑ with α), `dampen_lambda` (dampening strength, lower =
+stronger), `misalign_steps` / `misalign_lr`, `misalign_restrict`, `hist_weight`,
+`attn_weight`, `recover_rounds`.
