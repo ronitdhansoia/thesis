@@ -117,3 +117,60 @@ into variate tokens. Chronos-2 is a pretrained transformer forecaster supporting
 fine-tuning. None exposes an unlearning path.
 
 %================================================================ 3 PROBLEM
+\section{Problem Formulation and Objectives}
+\label{sec:problem}
+Let a multivariate series $X\in\mathbb{R}^{T\times C}$ be windowed with look-back $L$ and
+horizon $H$. Window $i$ has \textbf{input span} $[i,i{+}L)$, \textbf{forecast span}
+$[i{+}L,i{+}L{+}H)$, and \textbf{full span} their union. A forecasting window is not an
+independent sample: adjacent windows share look-back content (patch overlap) and each
+carries temporal dependence into its forecast region.
+
+In the federated setting, client $c$ owns a window-index set $\mathcal{I}_c$. We define two
+revocation levels:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Client-level:} revoking $c$ gives forget set $\F=\mathcal{I}_c$ and retain set
+  $\R=\bigcup_{c'\neq c}\mathcal{I}_{c'}$.
+  \item \textbf{Segment-level:} revoking an absolute range $[t_0,t_1)$ gives
+  $\F=\{\,i : \mathrm{span}_\pi(i)\cap[t_0,t_1)\neq\varnothing\,\}$ under an overlap policy
+  $\pi\in\{\text{input},\text{forecast},\text{full}\}$. The \texttt{full} policy captures
+  contamination through patch overlap and temporal dependence, and satisfies
+  $\F_{\text{full}}\supseteq\F_{\text{forecast}}$.
+\end{itemize}
+
+\textbf{Objectives.}
+(O1) Formalize stream revocation for sequential data, centralized and federated.
+(O2) Design a federated transformer unlearning algorithm using attention/Fisher attribution
+over stored update histories, with no participation or data from the revoked client.
+(O3) Verify forgetting via window-level MIA and residual influence against full retraining.
+
+%================================================================ 4 METHOD
+\section{Proposed Method}
+\label{sec:method}
+The model is trained with FedAvg. During training we persist, per round $r$ and client $c$,
+the global snapshot $\theta^{(r)}$ and each client's delta
+$\Delta^{(r)}_c=\theta^{(r)}_c-\theta^{(r)}$ --- the \emph{update history}. Unlearning then
+proceeds in four steps.
+
+\textbf{1. Attribution / localization.} We combine three per-parameter signals into a forget
+importance $S_f$ (and a retain reference $S_r$):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item diagonal empirical Fisher on $\F$ (resp.\ $\R$): $S_f[p]=\tfrac1{|B|}\sum_{b}(\nabla_p \ell_b)^2$;
+  \item a \emph{federated history footprint} $\sum_r(\Delta^{(r)}_c)^2$ --- how much the
+  revoked client actually moved each parameter, a signal unavailable centrally;
+  \item \emph{attention responsibility} --- the ratio of attention concentration on forget
+  vs.\ retain inputs per attention layer, boosting that layer's $q/k/v/o$ parameters.
+\end{itemize}
+The secondary signals are bounded, targeted multipliers that \emph{sharpen} selection
+rather than inflating it.
+
+\textbf{2. Representation misalignment} (restricted to localized parameters): push the
+revoked stream's encoder representation toward a retain-derived uninformative target. The
+restriction is essential --- unrestricted misalignment destroys retain utility.
+
+\textbf{3. Selective synaptic dampening:} where $S_f>\alpha S_r$, scale the parameter by
+$\min\!\big((\lambda S_r/S_f)^{e},1\big)$ --- never amplifying.
+
+\textbf{4. Recovery:} a short FedAvg over retain clients only; the revoked client never
+participates and contributes no data.
+
+%================================================================ 5 IMPLEMENTATION
