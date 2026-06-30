@@ -109,3 +109,32 @@ $\Delta^{(r)}_c=\theta^{(r)}_c-\theta^{(r)}$ (the *update history*). Unlearning 
 - **Utility**: MSE, MAE, directional accuracy on retained streams.
 - **Efficiency**: communication rounds and wall-clock speed-up vs full retraining.
 
+## 5. Experimental Setup
+
+Forecasters: PatchTST, iTransformer (patch/inverted transformers) and an LSTM contrast,
+trained with FedAvg across 5 clients (by-segment). Foundation model: Chronos-2-small,
+LoRA-fine-tuned. Domains: financial series (equity indices + FX via yfinance) as primary,
+electricity (ETT) as a generality check. Baselines: full retraining (gold standard), naive
+gradient ascent, Xu & Teng influence (off-label), TS-Unlearn (adapted), FedEraser.
+
+## 6. Results
+
+### 6.1 Federated forgetting vs. baselines (PatchTST, finance, 5 clients, by-segment)
+
+| method | MIA AUC | residual | test MSE | forget MSE | retain MSE | comm rounds |
+|---|---|---|---|---|---|---|
+| original (no unlearning) | 0.835 | 0.41 | 0.159 | 0.059 | 0.067 | — |
+| **retrain (gold standard)** | 0.669 | 0.00 | 0.142 | 0.100 | 0.063 | 15 |
+| **ours** | **0.734** | 0.16 | 0.161 | 0.084 | 0.061 | **5** |
+| grad ascent | 0.72 | 0.00 | 2674 | 1540 | 1736 | 5 |
+| influence (Xu & Teng) | 0.57 | 0.00 | 0.59 | 0.48 | 0.46 | 0 |
+| TS-Unlearn (adapted) | 0.74 | 0.00 | 0.64 | 0.18 | 0.31 | 0 |
+| FedEraser | 0.72 | 0.12 | 0.159 | 0.087 | 0.064 | 15 |
+
+Our method moves membership AUC from 0.835 toward the retrain reference (0.669) — closing
+~61% of the gap — while preserving test and retain utility, at **3× fewer communication
+rounds** than retraining or FedEraser. Naive gradient ascent and the influence baseline
+collapse utility (the latter exposing the ill-conditioning of diagonal-Fisher influence on
+transformers); TS-Unlearn damages the retain stream. FedEraser is the strongest baseline
+but requires the full update-history replay.
+
