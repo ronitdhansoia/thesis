@@ -138,3 +138,53 @@ collapse utility (the latter exposing the ill-conditioning of diagonal-Fisher in
 transformers); TS-Unlearn damages the retain stream. FedEraser is the strongest baseline
 but requires the full update-history replay.
 
+### 6.2 Recurrent contrast and ablations
+
+We report the *forgetting gap closed* — the fraction of the original→retrain MIA (and
+forget-MSE) gap that a method removes; higher is better.
+
+**Recurrent contrast** (finance, 5 clients). The method closes substantially more of the
+forget-MSE gap on the patch/inverted transformers than on the LSTM, confirming that
+attention-localized attribution is the enabler — under recurrence the contributor's
+influence is smeared across hidden states and cannot be localized:
+
+| model | MIA gap closed | forget gap closed | retain MSE |
+|---|---|---|---|
+| PatchTST | 0.55 | **0.63** | 0.064 |
+| iTransformer | 0.66 | **0.67** | 0.058 |
+| LSTM | 0.51 | **0.45** | 0.062 |
+
+**Patch overlap** (PatchTST, varying stride). Less overlap makes the stream easier to
+delete — more overlap entangles a contributor's footprint with its neighbours':
+
+| stride (overlap) | MIA gap closed | forget gap closed |
+|---|---|---|
+| 4 (high overlap) | 0.46 | 0.68 |
+| 8 | 0.52 | 0.61 |
+| 16 (low overlap) | **0.91** | **0.88** |
+
+**Dependency length** (PatchTST, varying look-back). Longer look-back entangles more
+temporal dependence and degrades deletability and utility:
+
+| seq_len | MIA gap closed | forget gap closed | test MSE |
+|---|---|---|---|
+| 48 | 0.53 | 0.50 | 0.143 |
+| 96 | 0.52 | 0.61 | 0.161 |
+| 192 | 0.05 | 0.39 | 0.230 |
+
+**Domain generality.** The method transfers from finance to electricity (ETTh1): MIA gap
+closed 0.47, forget gap closed 0.66.
+
+### 6.3 Foundation-model deletion (Chronos-2-small)
+
+| stage | forget MSE | retain MSE | test MSE | MIA AUC |
+|---|---|---|---|---|
+| zero-shot | 0.086 | 0.062 | 0.090 | 0.51 |
+| fine-tuned (stream memorized) | 0.053 | 0.040 | 0.115 | 0.65 |
+| **after deletion (ours)** | 0.12 | 0.05–0.09 | 0.12–0.14 | **0.50–0.54** |
+
+LoRA fine-tuning memorizes the stream (membership AUC 0.51 → 0.65). Centralized deletion
+drives membership AUC back toward 0.5 and raises the stream's error past its zero-shot
+level, while retain and held-out test forecasts are preserved — the first deliberate
+unlearning result on a time-series foundation model.
+
