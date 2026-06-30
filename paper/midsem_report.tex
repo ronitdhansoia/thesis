@@ -15,7 +15,7 @@
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \pagestyle{fancy}\fancyhf{}
 \rhead{\small Federated Temporal Unlearning}
-\lhead{\small Mid-Semester Report}
+\lhead{\small Progress Report}
 \cfoot{\thepage}
 \setlength{\parskip}{0.4em}
 \setlength{\parindent}{0pt}
@@ -36,7 +36,7 @@
 \vspace{0.6cm}
 {\large Revoking proprietary data streams from patch-based and foundation\\ time-series models, with verifiable forgetting under federation\par}
 \vspace{1.5cm}
-{\large\bfseries Mid-Semester Progress Report\par}
+{\large\bfseries Progress Report\par}
 \vspace{2.5cm}
 \begin{tabular}{rl}
 \textbf{Student:} & Ronit Dhansoia \\[0.3em]
@@ -54,7 +54,7 @@ Machine unlearning removes a specific contributor's influence from a trained mod
 without full retraining. The field has matured for classification, generative, graph
 and federated models, but time-series forecasting remains an exception, and no prior
 method addresses \emph{federated} forecasting or pretrained \emph{foundation} models.
-This report documents the work completed at the mid-semester stage toward filling that
+This report documents the work completed to date toward filling that
 gap. We have (i) formalized stream-revocation semantics for sequential data under patch
 overlap and temporal dependence at client and segment level; (ii) implemented a complete
 federated training and unlearning system (\texttt{fedtsu}) whose method localizes a
@@ -313,7 +313,7 @@ result); ablations and the recurrent contrast; and a reproducible codebase with 
 
 %================================================================ 9 CONCLUSION
 \section{Conclusion}
-At the mid-semester stage we have delivered formal stream-revocation semantics, a working
+At this stage of the project we have delivered formal stream-revocation semantics, a working
 federated transformer unlearning algorithm differentiated from centralized prior work, a
 verification protocol, and the first deliberate foundation-model time-series deletion. The
 method closes the majority of the membership gap toward full retraining at a fraction of the
