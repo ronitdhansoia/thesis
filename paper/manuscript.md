@@ -28,3 +28,49 @@ method closes the majority of the membership gap toward the retrain gold standar
 preserving utility at a fraction of the communication cost, and deletes a fine-tuned
 stream from Chronos-2-small to membership AUC ≈ 0.5.
 
+## 1. Introduction & Motivation
+
+Regulatory and contractual drivers — GDPR Article 17, the UAE PDPL, and data-licensing
+revocation clauses in finance and energy — make stream revocation a deployment
+requirement. When a client institution or a smart-meter cohort revokes its proprietary
+stream from a collaboratively trained forecaster, retraining is infeasible: the revoked
+data is, by definition, no longer available.
+
+Three observations motivate the design:
+
+1. **No federated unlearning exists for forecasting.** Existing forecasting unlearning
+   (Xu & Teng 2024; TS-Unlearn, Wang et al. 2026) is centralized and treats windowed
+   samples as independent.
+2. **Attribution belongs on transformers, not recurrence.** Recurrent forecasters smear a
+   contributor's influence across hidden states through BPTT; patch-based transformers
+   localize the footprint through attention, where gradient and Fisher attribution stay
+   stable. We confirm this empirically (§6.2).
+3. **Foundation models have no deletion path.** Chronos, TimesFM, and Moirai exhibit
+   catastrophic forgetting under sequential fine-tuning yet expose no deliberate erasure
+   mechanism.
+
+## 2. Problem Formulation (Objective 1)
+
+Let a multivariate series $X \in \mathbb{R}^{T\times C}$ be windowed with look-back
+$L$ (`seq_len`) and horizon $H$ (`pred_len`). Window $i$ has **input span**
+$[i, i{+}L)$ and **forecast span** $[i{+}L, i{+}L{+}H)$; its **full span** is their union.
+A forecasting window is not an independent sample — adjacent windows share look-back
+content (patch overlap) and each carries temporal dependence into its forecast region.
+
+In the federated setting, client $c$ owns a window-index set $\mathcal{I}_c$. We define
+two revocation levels:
+
+- **Client-level.** Revoking client $c$ gives forget set $\mathcal{F}=\mathcal{I}_c$ and
+  retain set $\mathcal{R}=\bigcup_{c'\neq c}\mathcal{I}_{c'}$.
+- **Segment-level.** Revoking absolute time range $[t_0,t_1)$ gives
+  $\mathcal{F}=\{i : \mathrm{span}_\pi(i)\cap[t_0,t_1)\neq\varnothing\}$ under an overlap
+  policy $\pi\in\{\text{input},\text{forecast},\text{full}\}$. The `full` policy captures
+  contamination through patch overlap and temporal dependence: a window whose look-back
+  merely *touches* the revoked range is contaminated even if its forecast region does not.
+  We prove (and test) that `full` $\supseteq$ `forecast` as forget sets.
+
+The realistic non-IID regime is **by-segment** partitioning (each client = a distinct
+time segment); under IID partitioning even the retrain gold standard exhibits no
+measurable forgetting signal, because a client's windows are temporally redundant with
+others'. All experiments therefore use by-segment partitioning.
+
