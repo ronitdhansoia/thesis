@@ -74,3 +74,38 @@ time segment); under IID partitioning even the retrain gold standard exhibits no
 measurable forgetting signal, because a client's windows are temporally redundant with
 others'. All experiments therefore use by-segment partitioning.
 
+## 3. Method (Objective 2)
+
+The model is trained with FedAvg, and during training we persist, per round $r$ and
+client $c$, the global snapshot $\theta^{(r)}$ and each client's delta
+$\Delta^{(r)}_c=\theta^{(r)}_c-\theta^{(r)}$ (the *update history*). Unlearning then runs:
+
+1. **Attribution / localization.** We combine three per-parameter signals into a forget
+   importance $S_f$:
+   - diagonal empirical Fisher on $\mathcal{F}$ (and on $\mathcal{R}$ as reference $S_r$);
+   - a **federated history footprint** $\sum_r (\Delta^{(r)}_c)^2$ — how much the revoked
+     client actually moved each parameter, a signal unavailable to centralized methods;
+   - **attention responsibility** — for each attention layer, the ratio of attention
+     concentration on forget vs retain inputs, boosting that layer's $q/k/v/o$ parameters.
+   The secondary signals are bounded, targeted multipliers so they *sharpen* selection
+   rather than inflating it.
+2. **Representation misalignment** restricted to the localized parameters: push the
+   revoked stream's encoder representation toward a retain-derived uninformative target
+   (the retain centroid, or matched Gaussian noise). Restriction to localized parameters
+   is essential — unrestricted misalignment destroys retain utility (§6.1).
+3. **Selective synaptic dampening** (Foster et al.): where $S_f > \alpha S_r$, scale the
+   parameter by $\min((\lambda S_r/S_f)^{e}, 1)$ — never amplifying.
+4. **Recovery**: a short FedAvg over retain clients only; the revoked client never
+   participates and contributes no data.
+
+## 4. Verification (Objective 3)
+
+- **Window-level MIA.** A loss-threshold attacker scores each window by $-\text{loss}$;
+  members are the revoked client's windows, non-members are held-out test windows. We
+  report ROC-AUC. A model that still memorizes the stream gives AUC $>0.5$; successful
+  unlearning gives AUC near the retrain gold standard (and toward 0.5).
+- **Residual influence**: $\max(0,(L_\mathcal{F}^{\text{retrain}}-L_\mathcal{F}^{\text{method}})/L_\mathcal{F}^{\text{retrain}})$
+  — leftover memorization relative to a model that never saw the stream.
+- **Utility**: MSE, MAE, directional accuracy on retained streams.
+- **Efficiency**: communication rounds and wall-clock speed-up vs full retraining.
+
