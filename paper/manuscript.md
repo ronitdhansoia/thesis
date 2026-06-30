@@ -188,3 +188,17 @@ drives membership AUC back toward 0.5 and raises the stream's error past its zer
 level, while retain and held-out test forecasts are preserved — the first deliberate
 unlearning result on a time-series foundation model.
 
+## 7. Conclusion
+
+We delivered formal stream-revocation semantics for sequential data, a working federated
+transformer unlearning algorithm differentiated from centralized prior work, a verification
+protocol, and the first deliberate foundation-model time-series deletion. Limitations:
+results are single-seed and laptop-scale; the federated reach for Chronos and seed-averaged
+tables are the immediate next steps.
+
+## References
+
+Xu & Teng (TPS 2024); Wang et al. TS-Unlearn (2026); Karaouli et al. (arXiv:2510.00809);
+Mishra (arXiv:2603.10071); Ansari et al. Chronos (TMLR 2024); Nie et al. PatchTST (ICLR
+2023); Liu et al. iTransformer (ICLR 2024); McMahan et al. FedAvg (AISTATS 2017); Liu et
+al. FedEraser (IWQoS 2021); Foster et al. Selective Synaptic Dampening.
