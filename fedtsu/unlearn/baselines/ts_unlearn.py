@@ -35,9 +35,11 @@ def ts_unlearn(model, train_ds, partition, loaders, forget_set, cfg, run_dir,
     crit = nn.MSELoss()
     done = 0
     while done < steps:
+        made_progress = False
         for fbatch in f_loader:
             if done >= steps:
                 break
+            made_progress = True
             try:
                 rbatch = next(r_iter)
             except StopIteration:
@@ -57,6 +59,8 @@ def ts_unlearn(model, train_ds, partition, loaders, forget_set, cfg, run_dir,
             (retain_loss + beta * forget_loss).backward()
             opt.step()
             done += 1
+        if not made_progress:                  # empty forget loader
+            break
     if log:
         log.info(f"ts-unlearn: {done} dual-objective steps")
     return model
