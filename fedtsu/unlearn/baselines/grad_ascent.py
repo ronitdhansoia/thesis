@@ -25,9 +25,11 @@ def gradient_ascent(model, train_ds, partition, loaders, forget_set, cfg, run_di
     crit = nn.MSELoss()
     done = 0
     while done < steps:
+        made_progress = False
         for batch in forget_loader:
             if done >= steps:
                 break
+            made_progress = True
             opt.zero_grad(set_to_none=True)
             y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
                                           cfg.data.pred_len, device)
@@ -35,6 +37,8 @@ def gradient_ascent(model, train_ds, partition, loaders, forget_set, cfg, run_di
             loss.backward()
             opt.step()
             done += 1
+        if not made_progress:                  # empty forget loader
+            break
     if log:
         log.info(f"grad-ascent: {done} steps")
     # recover utility on retain clients
