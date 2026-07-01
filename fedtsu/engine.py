@@ -7,7 +7,6 @@ warm-start + zero-filled horizon) and simply ignored by patch/inverted models.
 """
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 
 import torch
@@ -38,10 +37,11 @@ def evaluate(model, loader: DataLoader, cfg, device=None) -> dict:
     mse_sum = mae_sum = n = 0.0
     for batch in loader:
         y_hat, y_true = forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
-        k = y_true.numel()
         mse_sum += torch.sum((y_hat - y_true) ** 2).item()
         mae_sum += torch.sum(torch.abs(y_hat - y_true)).item()
-        n += k
+        n += y_true.numel()
+    if n == 0:
+        return {"mse": float("nan"), "mae": float("nan")}
     return {"mse": mse_sum / n, "mae": mae_sum / n}
 
 
@@ -60,14 +60,18 @@ def train(model, loaders, cfg, device=None, *, epochs=None, log=None) -> TrainRe
                            weight_decay=cfg.train.weight_decay)
     crit = nn.MSELoss()
 
+    def _snapshot():
+        # keep the snapshot on CPU so long runs don't hold two models on-device
+        return {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+
     best_val = float("inf")
-    best_state = copy.deepcopy(model.state_dict())
+    best_state = _snapshot()
     bad = 0
     history = []
     for ep in range(epochs):
         model.train()
         for batch in loaders["train"]:
-            opt.zero_grad()
+            opt.zero_grad(set_to_none=True)
             y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
                                           cfg.data.pred_len, device)
             loss = crit(y_hat, y_true)
@@ -81,7 +85,7 @@ def train(model, loaders, cfg, device=None, *, epochs=None, log=None) -> TrainRe
         if log:
             log.info(f"epoch {ep:02d} | val_mse {val['mse']:.4f} | val_mae {val['mae']:.4f}")
         if val["mse"] < best_val - 1e-6:
-            best_val, best_state, bad = val["mse"], copy.deepcopy(model.state_dict()), 0
+            best_val, best_state, bad = val["mse"], _snapshot(), 0
         else:
             bad += 1
             if bad >= cfg.train.patience:
