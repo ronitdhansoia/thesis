@@ -34,7 +34,7 @@ def _borders(n: int, seq_len: int, train_ratio: float, val_ratio: float):
     preceding split so no samples are wasted at boundaries."""
     n_train = int(n * train_ratio)
     n_val = int(n * val_ratio)
-    b1 = [0, n_train - seq_len, n_train + n_val - seq_len]
+    b1 = [0, max(0, n_train - seq_len), max(0, n_train + n_val - seq_len)]
     b2 = [n_train, n_train + n_val, n]
     return b1, b2
 
@@ -77,7 +77,7 @@ class ForecastWindows(Dataset):
         self.target_idx = cols.index(target)
 
     def __len__(self) -> int:
-        return len(self.data_x) - self.seq_len - self.pred_len + 1
+        return max(0, len(self.data_x) - self.seq_len - self.pred_len + 1)
 
     def __getitem__(self, idx: int):
         s, e = idx, idx + self.seq_len
