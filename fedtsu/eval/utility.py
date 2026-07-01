@@ -33,6 +33,8 @@ def utility_metrics(model, loader, cfg, device=None, target_idx: int = -1) -> di
             dt = torch.sign(th[:, 1:] - th[:, :-1])
             da_correct += torch.sum(dh == dt).item()
             da_total += dh.numel()
+    if n == 0:
+        return {"mse": float("nan"), "mae": float("nan"), "da": float("nan")}
     return {
         "mse": mse_sum / n,
         "mae": mae_sum / n,
