@@ -23,15 +23,18 @@ import torch.nn as nn
 from ..engine import forward_batch
 
 
+def _first(out):
+    """tslib encoders / nn.LSTM return tuples; the representation is element 0."""
+    return out[0] if isinstance(out, tuple) else out
+
+
 def _representation_tap(model):
     """Return (module, reducer) where reducer maps the module output to [N, D]."""
     inner = getattr(model, "net", None)
     if inner is not None and hasattr(inner, "encoder"):
-        enc = inner.encoder
-        return enc, lambda o: (o[0] if isinstance(o, tuple) else o).reshape(
-            -1, (o[0] if isinstance(o, tuple) else o).shape[-1])
+        return inner.encoder, lambda o: _first(o).reshape(-1, _first(o).shape[-1])
     if hasattr(model, "lstm"):
-        return model.lstm, lambda o: (o[0] if isinstance(o, tuple) else o)[:, -1, :]
+        return model.lstm, lambda o: _first(o)[:, -1, :]
     raise ValueError("no known representation tap for this model")
 
 
@@ -54,7 +57,6 @@ def _retain_rep_stats(model, retain_loader, cfg, device, max_batches):
     cap = _Capture(module, reducer)
     model.eval()
     s = ssq = n = None
-    count = 0
     for i, batch in enumerate(retain_loader):
         if i >= max_batches:
             break
@@ -64,8 +66,9 @@ def _retain_rep_stats(model, retain_loader, cfg, device, max_batches):
             s = rep.sum(0); ssq = (rep ** 2).sum(0); n = rep.shape[0]
         else:
             s += rep.sum(0); ssq += (rep ** 2).sum(0); n += rep.shape[0]
-        count += 1
     cap.remove()
+    if s is None:
+        raise ValueError("retain loader yielded no batches; cannot estimate the misalign target")
     mean = s / max(n, 1)
     var = (ssq / max(n, 1)) - mean ** 2
     std = var.clamp_min(1e-8).sqrt()
@@ -83,6 +86,10 @@ def misalign(model, forget_loader, retain_loader, localization, cfg, device, log
 
     selected = localization.get("selected_mask") if localization else None
     restrict = cfg.unlearn.misalign_restrict and selected is not None
+    # (param, float mask) pairs built once, so the hot loop is one in-place multiply
+    masked_params = ([(p, selected[n_].to(device=p.device, dtype=p.dtype))
+                      for n_, p in model.named_parameters() if n_ in selected]
+                     if restrict else [])
 
     opt = torch.optim.Adam(model.parameters(), lr=cfg.unlearn.misalign_lr)
     crit = nn.MSELoss()
@@ -92,9 +99,11 @@ def misalign(model, forget_loader, retain_loader, localization, cfg, device, log
     losses = []
     step = 0
     while step < cfg.unlearn.misalign_steps:
+        made_progress = False
         for batch in forget_loader:
             if step >= cfg.unlearn.misalign_steps:
                 break
+            made_progress = True
             opt.zero_grad(set_to_none=True)
             forward_batch(model, batch, cfg.data.label_len, cfg.data.pred_len, device)
             rep = cap.rep
@@ -104,14 +113,17 @@ def misalign(model, forget_loader, retain_loader, localization, cfg, device, log
                 target = mean.unsqueeze(0).expand_as(rep)
             loss = cfg.unlearn.misalign_weight * crit(rep, target)
             loss.backward()
-            if restrict:
-                for n_, p in model.named_parameters():
-                    if p.grad is not None and n_ in selected:
-                        p.grad.mul_(selected[n_].to(p.grad.dtype))
+            for p, mask in masked_params:
+                if p.grad is not None:
+                    p.grad.mul_(mask)
             opt.step()
             losses.append(loss.item())
             step += 1
+        if not made_progress:      # empty forget loader: nothing to misalign
+            break
     cap.remove()
+    if not losses:
+        return {"steps": 0, "loss_start": float("nan"), "loss_end": float("nan")}
     if log:
         log.info(f"misalign: {step} steps | loss {losses[0]:.4f} -> {losses[-1]:.4f}")
     return {"steps": step, "loss_start": losses[0], "loss_end": losses[-1]}
