@@ -56,7 +56,9 @@ class History:
         if not self.enabled:
             return
         gs = _detach_cpu(global_state)
-        self._round_global[r] = gs
+        # only the current round's global is needed for delta computation; keeping
+        # every round in RAM would grow by a full model per round on long runs
+        self._round_global = {r: gs}
         torch.save(gs, os.path.join(self.dir, f"global_r{r}.pt"))
 
     def record_client(self, r: int, c: int, local_state: dict, n_samples: int) -> None:
@@ -86,11 +88,11 @@ class History:
     # ------------------------------------------------------------------ load
     def load_global(self, r: int, map_location="cpu") -> dict:
         return torch.load(os.path.join(self.dir, f"global_r{r}.pt"),
-                          map_location=map_location, weights_only=False)
+                          map_location=map_location, weights_only=True)
 
     def load_delta(self, r: int, c: int, map_location="cpu") -> dict:
         return torch.load(os.path.join(self.dir, f"delta_r{r}_c{c}.pt"),
-                          map_location=map_location, weights_only=False)
+                          map_location=map_location, weights_only=True)
 
     def rounds_for_client(self, c: int) -> list[int]:
         return sorted(self.client_rounds.get(c, []))
