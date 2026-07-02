@@ -52,9 +52,13 @@ def fisher_diagonal(model, loader, cfg, device, max_batches: int | None = None) 
 
 
 def history_footprint(history, forget_clients, model) -> dict:
-    """Sum of squared per-round deltas of the revoked client(s) over training."""
+    """Sum of squared per-round deltas of the revoked client(s) over training.
+
+    Accumulated on CPU (where the stored deltas live) so a long history never
+    round-trips through the accelerator; the caller moves the result once."""
     names = set(_param_names(model))
-    fp = {n: torch.zeros_like(p) for n, p in model.named_parameters() if n in names}
+    fp = {n: torch.zeros(p.shape, dtype=p.dtype, device="cpu")
+          for n, p in model.named_parameters() if n in names}
     if history is None:
         return fp
     for c in forget_clients:
@@ -62,7 +66,7 @@ def history_footprint(history, forget_clients, model) -> dict:
             delta = history.load_delta(r, c)
             for n in names:
                 if n in delta and torch.is_floating_point(delta[n]):
-                    fp[n] += delta[n].to(fp[n].device) ** 2
+                    fp[n] += delta[n] ** 2
     return fp
 
 
