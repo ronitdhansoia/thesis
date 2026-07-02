@@ -63,15 +63,18 @@ def federated_train(model, train_ds, partition, loaders, cfg, run_dir, *,
     global_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     hist = History(run_dir, enabled=cfg.federated.store_history)
 
+    # one scratch model reused by every client (each loads the global state
+    # before training, so sharing it is equivalent to a fresh copy per client)
+    local_model = copy.deepcopy(model)
+
     n_select = max(1, int(round(cfg.federated.client_frac * len(clients))))
     for r in range(cfg.federated.rounds):
         hist.start_round(r, global_state)
-        selected = sorted(rng.choice(clients, size=n_select, replace=False)) \
+        selected = sorted(int(c) for c in rng.choice(clients, size=n_select, replace=False)) \
             if n_select < len(clients) else clients
 
         local_states, weights = [], []
         for c in selected:
-            local_model = copy.deepcopy(model)
             local_model.load_state_dict(global_state)
             loader = _client_loader(train_ds, partition[c], cfg.train.batch_size)
             state = local_train(local_model, loader, cfg, device, cfg.train.local_epochs)
