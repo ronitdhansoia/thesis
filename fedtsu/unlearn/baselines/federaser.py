@@ -25,8 +25,11 @@ from ...federated.server import weighted_average_states
 
 
 def _flat_norm(state, ref_keys):
-    return torch.sqrt(sum((state[k].float() ** 2).sum() for k in ref_keys
-                          if torch.is_floating_point(state[k]))).item()
+    sq = [(state[k].float() ** 2).sum() for k in ref_keys
+          if torch.is_floating_point(state[k])]
+    if not sq:
+        return 0.0
+    return torch.sqrt(torch.stack(sq).sum()).item()
 
 
 def federaser(build_fn, train_ds, partition, loaders, forget_clients, history, cfg,
