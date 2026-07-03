@@ -1,0 +1,392 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\rhead{\small Federated Temporal Unlearning}
+\lhead{\small Progress Report}
+\cfoot{\thepage}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\R}{\mathcal{R}}
+
+\begin{document}
+
+%================================================================ TITLE
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\large\scshape Birla Institute of Technology and Science, Pilani, Dubai Campus\par}
+{\itshape Department of Computer Science\par}
+\vspace{2.0cm}
+{\Large\bfseries Federated Temporal Unlearning for\\[0.3em] Transformer Forecasters\par}
+\vspace{0.6cm}
+{\large Revoking proprietary data streams from patch-based and foundation\\ time-series models, with verifiable forgetting under federation\par}
+\vspace{1.5cm}
+{\large\bfseries Progress Report\par}
+\vspace{2.5cm}
+\begin{tabular}{rl}
+\textbf{Student:} & Ronit Dhansoia \\[0.3em]
+\textbf{Programme:} & B.E. Computer Science \\[0.3em]
+\textbf{Supervisor:} & Dr.\ Elakkiya R \\[0.3em]
+\textbf{Target Venue:} & IEEE TNSE (Special Issue, FL \& Unlearning) \\
+\end{tabular}
+\vfill
+{\large July 2026\par}
+\end{titlepage}
+
+%================================================================ ABSTRACT
+\section*{Abstract}
+Machine unlearning removes one contributor's influence from a trained model without
+retraining it from scratch. The area is now well developed for classification, generative
+and graph models, but time-series forecasting has largely been left out, and no prior work
+handles the federated setting or pretrained foundation models. This report summarizes what
+I have built and found so far. I have formalized what it actually means to revoke a stream
+of sequential data, where windows overlap and carry temporal dependence; implemented a
+complete federated training and unlearning system (\texttt{fedtsu}) that localizes a
+revoked client's footprint using attention and Fisher attribution over stored federated
+update histories, misaligns its internal representation, dampens the responsible
+parameters, and then recovers utility using the retain clients only; and built a
+verification suite around a window-level membership-inference attack (MIA) and a residual
+influence measure against full retraining. On federated PatchTST and iTransformer
+forecasters the method closes most of the membership gap toward the retrain gold standard
+while keeping utility intact, at a third of the communication cost, and the result holds
+under seed averaging. It also deletes a LoRA fine-tuned stream from Chronos-2-small,
+bringing membership AUC back near 0.5. As far as I can tell this is the first deliberate
+unlearning result on a time-series foundation model. Since the last update I have also
+hardened the codebase and re-run every experiment end to end; the deterministic results
+reproduced almost exactly, which gives me good confidence in the pipeline.
+
+\tableofcontents
+\newpage
+
+%================================================================ 1 INTRO
+\section{Introduction and Motivation}
+The practical driver here is regulatory and contractual. GDPR Article 17, the UAE PDPL,
+and revocation clauses in data-licensing agreements in finance and energy all mean that a
+client institution can demand its data stream be removed from a collaboratively trained
+forecaster. Retraining from scratch is not an option in that situation, because the revoked
+data is by definition no longer available to the server.
+
+Three observations shaped the project:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{There is no federated unlearning for forecasting.} The two centralized
+  works that define the frontier (Xu \& Teng 2024; TS-Unlearn, Wang et al.\ 2026) treat
+  windowed samples as more or less independent, and neither touches federation or
+  foundation models.
+  \item \textbf{Attribution should work on transformers but not on recurrence.} A recurrent
+  forecaster smears a contributor's influence across hidden states through
+  backpropagation through time. Patch-based transformers keep the footprint localized in
+  attention, where gradient and Fisher attribution stay stable. The experiments in
+  Section~\ref{sec:results} back this up.
+  \item \textbf{Foundation models have no deletion path.} Chronos, TimesFM and Moirai are
+  known to forget catastrophically under sequential fine-tuning, yet none of them offers a
+  deliberate way to erase a single fine-tuned stream.
+\end{enumerate}
+
+%================================================================ 2 RELATED
+\section{Related Work}
+\textbf{Machine unlearning.} Exact unlearning retrains on the retained data. Approximate
+unlearning edits the trained model instead. Selective Synaptic Dampening (SSD, Foster et
+al.) uses diagonal Fisher information to shrink parameters that matter disproportionately
+to the forget set. Influence-function unlearning (Koh \& Liang; Xu \& Teng for load
+forecasting) applies a Newton step to undo a sample's contribution.
+
+\textbf{Forecasting unlearning.} Xu \& Teng (2024) apply influence functions to linear,
+CNN and MLP-Mixer load forecasters. TS-Unlearn (2026) drives erased predictions toward
+Gaussian noise with a dual objective. Both are centralized.
+
+\textbf{Federated unlearning.} FedEraser (2021) rebuilds the global model without the
+revoked client by calibrating stored historical updates. Existing federated unlearning
+targets classification, not forecasting.
+
+\textbf{Time-series transformers and foundation models.} PatchTST (2023) tokenizes a
+series into patches with a channel-independent encoder; iTransformer (2024) inverts the
+dimensions into variate tokens. Chronos-2 is a pretrained transformer forecaster that
+supports LoRA fine-tuning. None of them exposes an unlearning path.
+
+%================================================================ 3 PROBLEM
+\section{Problem Formulation and Objectives}
+\label{sec:problem}
+Let a multivariate series $X\in\mathbb{R}^{T\times C}$ be windowed with look-back $L$ and
+horizon $H$. Window $i$ has \textbf{input span} $[i,i{+}L)$, \textbf{forecast span}
+$[i{+}L,i{+}L{+}H)$, and \textbf{full span} their union. The important point is that a
+forecasting window is not an independent sample. Adjacent windows share look-back content
+through patch overlap, and each window carries temporal dependence into its forecast
+region. So the question of which windows must be forgotten when a stream is revoked is not
+the trivial membership test it is for classification.
+
+In the federated setting, client $c$ owns a window-index set $\mathcal{I}_c$, and I define
+two revocation levels:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Client-level:} revoking $c$ gives the forget set $\F=\mathcal{I}_c$ and
+  retain set $\R=\bigcup_{c'\neq c}\mathcal{I}_{c'}$.
+  \item \textbf{Segment-level:} revoking an absolute time range $[t_0,t_1)$ gives
+  $\F=\{\,i : \mathrm{span}_\pi(i)\cap[t_0,t_1)\neq\varnothing\,\}$ under an overlap policy
+  $\pi\in\{\text{input},\text{forecast},\text{full}\}$. The \texttt{full} policy is the one
+  that captures contamination through patch overlap and temporal dependence, and it
+  satisfies $\F_{\text{full}}\supseteq\F_{\text{forecast}}$.
+\end{itemize}
+
+\textbf{Objectives.}
+(O1) Formalize stream revocation for sequential data, centralized and federated.
+(O2) Design a federated transformer unlearning algorithm that uses attention and Fisher
+attribution over stored update histories, with no participation or data from the revoked
+client. (O3) Verify forgetting with a window-level MIA and residual influence against full
+retraining.
+
+%================================================================ 4 METHOD
+\section{Proposed Method}
+\label{sec:method}
+The model is trained with FedAvg. During training the server persists, for every round $r$
+and client $c$, the global snapshot $\theta^{(r)}$ and each client's delta
+$\Delta^{(r)}_c=\theta^{(r)}_c-\theta^{(r)}$. I call this the \emph{update history}, and it
+is the piece that makes the rest possible. Unlearning then runs in four steps.
+
+\textbf{1. Attribution.} Three per-parameter signals are combined into a forget importance
+$S_f$, with a retain reference $S_r$:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item the diagonal empirical Fisher on $\F$ (and on $\R$ for the reference):
+  $S_f[p]=\tfrac1{|B|}\sum_{b}(\nabla_p \ell_b)^2$;
+  \item a \emph{federated history footprint} $\sum_r(\Delta^{(r)}_c)^2$, which says how
+  much the revoked client actually moved each parameter during training. A centralized
+  method has no access to this signal;
+  \item \emph{attention responsibility}, the ratio of attention concentration on forget
+  versus retain inputs per attention layer, which boosts that layer's projection
+  parameters.
+\end{itemize}
+The two secondary signals act as bounded, targeted multipliers. They sharpen the selection
+toward the revoked stream instead of inflating it everywhere.
+
+\textbf{2. Representation misalignment}, restricted to the localized parameters: push the
+revoked stream's encoder representation toward an uninformative target estimated from the
+retain clients. The restriction matters a lot in practice; without it, misalignment
+destroys retain utility.
+
+\textbf{3. Selective synaptic dampening:} wherever $S_f>\alpha S_r$, scale the parameter by
+$\min\!\big((\lambda S_r/S_f)^{e},1\big)$, so a weight is only ever shrunk, never
+amplified.
+
+\textbf{4. Recovery:} a short FedAvg over the retain clients only. The revoked client never
+participates and contributes no data, which is exactly the deployment constraint.
+
+%================================================================ 5 IMPLEMENTATION
+\section{Implementation}
+The system (\texttt{fedtsu}, roughly 3{,}300 lines of Python/PyTorch) covers data loading
+and windowing, a hand-rolled FedAvg server and client with the per-round update-history
+store, the four-step unlearning pipeline, five baselines (full retraining, naive gradient
+ascent, Xu \& Teng influence, TS-Unlearn and FedEraser; the last two had no public code and
+were rebuilt from their papers), and the evaluation suite (window-level MIA, residual
+influence, utility, efficiency). PatchTST and iTransformer reuse the published
+Time-Series-Library architectures; the LSTM and the Chronos-2 wrapper are project code.
+Everything runs on Apple Silicon (MPS) with a CPU fallback, a suite of 15 unit and
+integration tests passes, and reproduction is a single script
+(\texttt{scripts/run\_all.sh}).
+
+One implementation decision worth recording: tslib's data loaders depend on a pandas API
+that was removed in pandas 2, so I reuse only its model code and window the data myself.
+That turned out to be useful anyway, because it gives the control needed for the
+patch-overlap forget masks.
+
+Since the last update I have also done a full engineering pass over the codebase: fixed a
+memory growth issue in the history store (it was holding every round's global model in
+RAM), removed redundant per-client model copying in the federated loop, added guards
+against several edge cases, and added a multi-seed runner so any comparison can be
+repeated across seeds and reported as mean and standard deviation. After the pass I re-ran
+every experiment end to end. The deterministic runs reproduced the earlier numbers almost
+exactly, and the Chronos deletion result reproduced identically, which I take as good
+evidence that the pipeline is stable and the changes were safe.
+
+%================================================================ 6 RESULTS
+\section{Results and Discussion}
+\label{sec:results}
+All experiments use 5 clients with by-segment partitioning. This is the only regime in
+which forgetting is measurable at all: under IID partitioning even the retrain gold
+standard shows no forget signal, because any client's windows are temporally redundant
+with everyone else's. Where useful I report the \emph{forgetting gap closed}, meaning the
+fraction of the original$\rightarrow$retrain gap that a method removes.
+
+\subsection{Federated forgetting versus baselines}
+Table~\ref{tab:main} and Figure~\ref{fig:comparison} compare all methods on PatchTST with
+the finance data. The method moves window-MIA AUC from 0.835 toward the retrain reference
+of 0.669, closing about 61\% of the gap, while test and retain utility stay at the level
+of the original model, and it does this at a third of the communication rounds that
+retraining or FedEraser need. Naive gradient ascent and the influence baseline both
+collapse utility; the influence result in particular exposes how badly conditioned
+diagonal-Fisher influence steps are on transformers. TS-Unlearn damages the retain stream.
+FedEraser is the strongest baseline, but it needs the full update history replayed.
+
+\begin{table}[h]\centering\small
+\caption{Method versus baselines (PatchTST, finance, 5 clients, by-segment). For forget
+quality, MIA toward 0.5 and residual toward 0 are best. Retrain is the gold-standard
+reference.}
+\label{tab:main}
+\begin{tabular}{lrrrrrr}
+\toprule
+method & MIA AUC & residual & test MSE & forget MSE & retain MSE & comm \\
+\midrule
+original (no unlearning) & 0.835 & 0.40 & 0.159 & 0.059 & 0.067 & n/a \\
+\textbf{retrain (gold)}  & 0.669 & 0.00 & 0.142 & 0.100 & 0.063 & 15 \\
+\textbf{ours}            & \textbf{0.734} & 0.16 & 0.161 & 0.084 & 0.061 & \textbf{5} \\
+grad ascent              & 0.81 & 0.00 & 4291 & 2174 & 2412 & 5 \\
+influence (Xu \& Teng)   & 0.57 & 0.00 & 0.59 & 0.48 & 0.46 & 0 \\
+TS-Unlearn (adapted)     & 0.72 & 0.00 & 0.93 & 0.32 & 0.38 & 0 \\
+FedEraser                & 0.72 & 0.13 & 0.158 & 0.087 & 0.064 & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ordering is stable under seed averaging. Over three seeds the headline comparison
+gives the numbers in Table~\ref{tab:seeds}; our method sits between the original model and
+the retrain reference on membership, and it is the only method apart from FedEraser whose
+test error stays within noise of the original model.
+
+\begin{table}[h]\centering\small
+\caption{Seed-averaged headline comparison (3 seeds, mean $\pm$ std).}
+\label{tab:seeds}
+\begin{tabular}{lrr}
+\toprule
+method & MIA AUC & test MSE \\
+\midrule
+original & $0.831 \pm 0.008$ & $0.162 \pm 0.003$ \\
+retrain (gold) & $0.701 \pm 0.025$ & $0.149 \pm 0.006$ \\
+\textbf{ours} & $0.748 \pm 0.021$ & $0.161 \pm 0.002$ \\
+FedEraser & $0.735 \pm 0.014$ & $0.157 \pm 0.004$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_comparison.png}
+\caption{Forget quality (left, MIA AUC, lower is better) and retained-stream utility
+(right, test MSE clipped at 1.2) across methods.}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{Recurrent contrast (the central hypothesis)}
+Figure~\ref{fig:recurrent} tests the premise behind Objective (O2). The method closes
+clearly more of the forget-MSE gap on the patch and inverted transformers (0.61 and 0.67)
+than on the LSTM (0.45). Under recurrence a contributor's influence is spread across
+hidden states, and attention and Fisher attribution simply have less to grab onto. This is
+the result I consider the conceptual core of the thesis.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\linewidth]{figures/fig_recurrent.png}
+\caption{Fraction of the original$\rightarrow$retrain gap closed, by model.
+Attribution-based unlearning is clearly more effective on transformers than under
+recurrence.}
+\label{fig:recurrent}
+\end{figure}
+
+\subsection{Ablations}
+Figure~\ref{fig:ablation} characterizes when a stream is deletable. Less patch overlap
+(larger stride) makes deletion much easier: the forget gap closed rises from 0.62 at
+stride 4 to 0.88 at stride 16, and the MIA gap closed rises from 0.45 to 0.91. Longer
+look-back windows pull in more temporal dependence and hurt both deletability and utility:
+at $L=96$ the forget gap closed is 0.66 with test MSE 0.160, while at $L=192$ it drops to
+0.37 with test MSE 0.225. The method also transfers from finance to electricity (ETTh1),
+with an MIA gap closed of 0.47 and a forget gap closed of 0.66.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_ablation.png}
+\caption{Ablations: (a) patch overlap via stride; (b) dependency length via look-back.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Foundation-model deletion (Chronos-2-small)}
+A financial stream fine-tuned into Chronos-2-small through LoRA adapters is clearly
+memorized: membership AUC rises from 0.51 to 0.65. Running the centralized version of the
+method on the adapter parameters brings membership AUC back down to 0.54, close to the 0.5
+no-signal level, and raises the deleted stream's error past its zero-shot level (0.053 to
+0.125, against a zero-shot value of 0.086), while retain and held-out test forecasts stay
+usable (Figure~\ref{fig:chronos}). To my knowledge this is the first deliberate unlearning
+result on a time-series foundation model.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/fig_chronos.png}
+\caption{Chronos-2 stream deletion across stages: (a) membership AUC returns toward 0.5;
+(b) the deleted stream's error rises while retain and test are preserved.}
+\label{fig:chronos}
+\end{figure}
+
+%================================================================ 7 CHALLENGES
+\section{Challenges Encountered}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Off-the-shelf SSD does not transfer to forecasting.} In class unlearning a
+  class tends to have dedicated neurons, so dampening them is safe. Forecasting knowledge
+  is shared across the whole network, and naive dampening hurt the retain stream as much
+  as the forget stream. The fix, and the single biggest design lesson of the project so
+  far, was to restrict the representation misalignment to the attribution-localized
+  parameters.
+  \item \textbf{Finding a regime where forgetting is even measurable.} Under IID
+  partitioning nothing is detectable, not even for the gold standard. It took some
+  experimenting to realize by-segment partitioning is required, and that this is a
+  property of the problem rather than a weakness of the method.
+  \item \textbf{Reproducing baselines without code.} FedEraser and TS-Unlearn have no
+  public implementations, so both were rebuilt from their papers (the
+  calibration-from-history procedure and the Gaussian dual objective respectively).
+  \item \textbf{Foundation-model integration.} Chronos-2 has its own forward interface and
+  training conventions. Putting LoRA on its attention projections turned out to solve two
+  problems at once: it gave a stream that memorizes visibly, and a naturally localized
+  target for deletion.
+\end{itemize}
+
+%================================================================ 8 WORK PLAN
+\section{Work Completed and Remaining}
+\textbf{Completed.} The formal revocation semantics (O1); the full federated training and
+four-step unlearning system with the update-history store; five baselines; the
+verification suite; the centralized Chronos-2 deletion, which is the committed
+foundation-model result; the ablations and the recurrent contrast; a hardened, reproducible
+codebase with 15 passing tests and a full end-to-end re-run confirming the results; and
+seed-averaged numbers for the headline comparison.
+
+\textbf{Remaining.}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Scale up the statistics.} The headline table is now averaged over three
+  seeds; the final tables should use at least five seeds at a larger client and round
+  budget, and the ablations should get the same treatment.
+  \item \textbf{Federated Chronos.} Extend the foundation-model deletion from the
+  committed centralized result to a federated setting.
+  \item \textbf{Generality.} Add the UCI ECL electricity benchmark alongside ETT.
+  \item \textbf{Manuscript.} Finalize the IEEE TNSE manuscript and post an arXiv preprint
+  to establish priority.
+\end{enumerate}
+
+%================================================================ 9 CONCLUSION
+\section{Conclusion}
+At this point the project has delivered formal stream-revocation semantics, a working
+federated transformer unlearning algorithm that is genuinely different from the
+centralized prior work, a verification protocol, and the first deliberate deletion result
+on a time-series foundation model. The method closes most of the membership gap toward
+full retraining at a fraction of the communication cost, the result holds under seed
+averaging, and the recurrent contrast supports the central premise that attention-based
+localization is what makes this possible. What remains is mostly experimental scale-up and
+writing rather than new system design.
+
+%================================================================ REFS
+\begin{thebibliography}{9}\small
+\bibitem{xt} W.\ Xu, F.\ Teng. Task-aware machine unlearning and its application in load forecasting. \emph{IEEE Trans.\ Power Syst.} 39(6), 2024.
+\bibitem{ts} Z.\ Wang et al. TS-Unlearn: a dual-objective unlearning framework for time series forecasting. Springer, 2026.
+\bibitem{kar} N.\ Karaouli et al. Are time series foundation models susceptible to catastrophic forgetting? arXiv:2510.00809, 2025.
+\bibitem{chronos} A.\ F.\ Ansari et al. Chronos: learning the language of time series. \emph{TMLR}, 2024.
+\bibitem{patchtst} Y.\ Nie et al. A time series is worth 64 words (PatchTST). \emph{ICLR}, 2023.
+\bibitem{itrans} Y.\ Liu et al. iTransformer: inverted transformers for time series forecasting. \emph{ICLR}, 2024.
+\bibitem{fedavg} B.\ McMahan et al. Communication-efficient learning from decentralized data (FedAvg). \emph{AISTATS}, 2017.
+\bibitem{federaser} G.\ Liu et al. FedEraser: data privacy via machine unlearning in federated learning. \emph{IWQoS}, 2021.
+\bibitem{ssd} J.\ Foster et al. Fast machine unlearning without retraining through selective synaptic dampening. \emph{AAAI}, 2024.
+\end{thebibliography}
+
+\end{document}
