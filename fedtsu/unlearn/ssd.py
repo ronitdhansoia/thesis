@@ -32,10 +32,10 @@ def apply_ssd(model, forget_importance: dict, retain_importance: dict,
         locations = torch.where(fimp > alpha * oimp)
         if locations[0].numel() == 0:
             continue
-        weight = ((oimp.mul(lam)).div(fimp + 1e-12)).pow(exponent)
-        update = weight[locations]
-        # never increase a parameter's magnitude
-        update[update > lower_bound] = lower_bound
+        # dampening factor computed only at the selected synapses;
+        # clamped at lower_bound so a parameter's magnitude never increases
+        update = ((oimp[locations].mul(lam)).div(fimp[locations] + 1e-12)
+                  .pow(exponent).clamp_max_(lower_bound))
         p[locations] = p[locations].mul(update)
         n_damp += locations[0].numel()
     return {"n_dampened": n_damp, "n_total": n_tot,
