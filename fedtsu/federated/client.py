@@ -20,7 +20,7 @@ def local_train(model, loader, cfg, device, local_epochs: int) -> dict:
     crit = nn.MSELoss()
     for _ in range(local_epochs):
         for batch in loader:
-            opt.zero_grad()
+            opt.zero_grad(set_to_none=True)
             y_hat, y_true = forward_batch(model, batch, cfg.data.label_len,
                                           cfg.data.pred_len, device)
             loss = crit(y_hat, y_true)
