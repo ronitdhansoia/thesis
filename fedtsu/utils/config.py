@@ -142,12 +142,19 @@ class Config:
         """Apply ``a.b.c=value`` strings (value parsed as YAML scalar)."""
         d = self.to_dict()
         for item in dotted:
-            key, _, raw = item.partition("=")
+            key, sep, raw = item.partition("=")
+            if not sep:
+                raise ValueError(f"override '{item}' is not of the form a.b.c=value")
             val = _parse_scalar(raw)
             cur = d
             parts = key.split(".")
-            for p in parts[:-1]:
-                cur = cur[p]
+            try:
+                for p in parts[:-1]:
+                    cur = cur[p]
+                if parts[-1] not in cur:
+                    raise KeyError(parts[-1])
+            except (KeyError, TypeError):
+                raise KeyError(f"unknown config key '{key}' in override '{item}'") from None
             cur[parts[-1]] = val
         return Config.from_dict(d)
 
