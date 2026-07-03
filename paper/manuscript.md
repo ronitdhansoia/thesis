@@ -123,17 +123,20 @@ gradient ascent, Xu & Teng influence (off-label), TS-Unlearn (adapted), FedErase
 
 | method | MIA AUC | residual | test MSE | forget MSE | retain MSE | comm rounds |
 |---|---|---|---|---|---|---|
-| original (no unlearning) | 0.835 | 0.41 | 0.159 | 0.059 | 0.067 | — |
+| original (no unlearning) | 0.835 | 0.40 | 0.159 | 0.059 | 0.067 | — |
 | **retrain (gold standard)** | 0.669 | 0.00 | 0.142 | 0.100 | 0.063 | 15 |
 | **ours** | **0.734** | 0.16 | 0.161 | 0.084 | 0.061 | **5** |
-| grad ascent | 0.72 | 0.00 | 2674 | 1540 | 1736 | 5 |
+| grad ascent | 0.81 | 0.00 | 4291 | 2174 | 2412 | 5 |
 | influence (Xu & Teng) | 0.57 | 0.00 | 0.59 | 0.48 | 0.46 | 0 |
-| TS-Unlearn (adapted) | 0.74 | 0.00 | 0.64 | 0.18 | 0.31 | 0 |
-| FedEraser | 0.72 | 0.12 | 0.159 | 0.087 | 0.064 | 15 |
+| TS-Unlearn (adapted) | 0.72 | 0.00 | 0.93 | 0.32 | 0.38 | 0 |
+| FedEraser | 0.72 | 0.13 | 0.158 | 0.087 | 0.064 | 15 |
 
 Our method moves membership AUC from 0.835 toward the retrain reference (0.669) — closing
 ~61% of the gap — while preserving test and retain utility, at **3× fewer communication
-rounds** than retraining or FedEraser. Naive gradient ascent and the influence baseline
+rounds** than retraining or FedEraser. The ordering is stable under seed averaging
+(3 seeds): original 0.831±0.008, **ours 0.748±0.021**, retrain 0.701±0.025 (MIA AUC,
+mean±std), with ours the only method beside FedEraser that keeps test MSE within
+noise of the original model. Naive gradient ascent and the influence baseline
 collapse utility (the latter exposing the ill-conditioning of diagonal-Fisher influence on
 transformers); TS-Unlearn damages the retain stream. FedEraser is the strongest baseline
 but requires the full update-history replay.
@@ -150,7 +153,7 @@ influence is smeared across hidden states and cannot be localized:
 
 | model | MIA gap closed | forget gap closed | retain MSE |
 |---|---|---|---|
-| PatchTST | 0.55 | **0.63** | 0.064 |
+| PatchTST | 0.52 | **0.61** | 0.064 |
 | iTransformer | 0.66 | **0.67** | 0.058 |
 | LSTM | 0.51 | **0.45** | 0.062 |
 
@@ -159,8 +162,8 @@ delete — more overlap entangles a contributor's footprint with its neighbours'
 
 | stride (overlap) | MIA gap closed | forget gap closed |
 |---|---|---|
-| 4 (high overlap) | 0.46 | 0.68 |
-| 8 | 0.52 | 0.61 |
+| 4 (high overlap) | 0.45 | 0.62 |
+| 8 | 0.58 | 0.66 |
 | 16 (low overlap) | **0.91** | **0.88** |
 
 **Dependency length** (PatchTST, varying look-back). Longer look-back entangles more
@@ -168,9 +171,9 @@ temporal dependence and degrades deletability and utility:
 
 | seq_len | MIA gap closed | forget gap closed | test MSE |
 |---|---|---|---|
-| 48 | 0.53 | 0.50 | 0.143 |
-| 96 | 0.52 | 0.61 | 0.161 |
-| 192 | 0.05 | 0.39 | 0.230 |
+| 48 | 0.50 | 0.46 | 0.142 |
+| 96 | 0.58 | 0.66 | 0.160 |
+| 192 | 0.07 | 0.37 | 0.225 |
 
 **Domain generality.** The method transfers from finance to electricity (ETTh1): MIA gap
 closed 0.47, forget gap closed 0.66.
@@ -181,7 +184,7 @@ closed 0.47, forget gap closed 0.66.
 |---|---|---|---|---|
 | zero-shot | 0.086 | 0.062 | 0.090 | 0.51 |
 | fine-tuned (stream memorized) | 0.053 | 0.040 | 0.115 | 0.65 |
-| **after deletion (ours)** | 0.12 | 0.05–0.09 | 0.12–0.14 | **0.50–0.54** |
+| **after deletion (ours)** | 0.125 | 0.085 | 0.137 | **0.54** |
 
 LoRA fine-tuning memorizes the stream (membership AUC 0.51 → 0.65). Centralized deletion
 drives membership AUC back toward 0.5 and raises the stream's error past its zero-shot
