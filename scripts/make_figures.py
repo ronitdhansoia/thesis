@@ -36,7 +36,7 @@ def fig_comparison():
               else "#e34a33" if m == "ours" else "#bbb" for m in order]
     ax[0].bar(labels, mia, color=colors)
     ax[0].axhline(0.5, ls="--", c="k", lw=1, label="ideal (0.5)")
-    ax[0].set_ylabel("window-MIA AUC"); ax[0].set_title("(a) Forget quality — lower is better")
+    ax[0].set_ylabel("window-MIA AUC"); ax[0].set_title("(a) Forget quality (lower is better)")
     ax[0].legend(fontsize=8)
     ax[1].bar(labels, np.clip(test, 0, 1.2), color=colors)
     ax[1].set_ylabel("test MSE (clipped at 1.2)")
