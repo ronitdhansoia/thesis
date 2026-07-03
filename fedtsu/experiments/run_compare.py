@@ -12,14 +12,18 @@ Example:
 from __future__ import annotations
 
 import argparse
+import json
 import os
+
+import numpy as np
+from torch.utils.data import DataLoader
 
 from ..data.factory import build_loaders
 from ..data.partition import client_sizes, partition_clients
 from ..eval.efficiency import Timer, comm_rounds, speedup
 from ..eval.influence_residual import residual_influence
 from ..eval.mia import window_mia
-from ..eval.report import save_report
+from ..eval.report import format_table, save_report
 from ..eval.utility import subset_utility, utility_metrics
 from ..federated.server import federated_train
 from ..models.registry import build_model
@@ -37,6 +41,8 @@ def parse_args():
     p.add_argument("--set", nargs="*", default=[])
     p.add_argument("--methods", nargs="*", default=["retrain", "ours", "grad_ascent",
                                                     "influence_xt", "ts_unlearn", "federaser"])
+    p.add_argument("--seeds", nargs="*", type=int, default=None,
+                   help="run the comparison once per seed and save a mean/std aggregate")
     return p.parse_args()
 
 
@@ -51,7 +57,6 @@ def _evaluate(model, train_ds, test_ds, fs, cfg, device, target_idx):
 
 
 def _test_loader(test_ds, cfg):
-    from torch.utils.data import DataLoader
     return DataLoader(test_ds, batch_size=cfg.train.batch_size, shuffle=False)
 
 
@@ -109,10 +114,38 @@ def compare(cfg, methods, log=None):
             if name in times and ref_time:
                 r["speedup"] = speedup(times[name], ref_time)
 
-    from ..eval.report import format_table
     log.info("\n" + format_table(results))
     save_report(results, run_dir, tag=f"{cfg.data.dataset}_{cfg.model.name}")
     return results
+
+
+def compare_seeds(cfg, methods, seeds, log=None):
+    """Run ``compare`` once per seed and aggregate to mean/std per method+metric —
+    the seed-averaged numbers the paper should report instead of single-seed runs."""
+    log = log or get_logger()
+    per_seed = {}
+    for s in seeds:
+        log.info(f"=== seed {s} ===")
+        per_seed[s] = compare(cfg.override([f"seed={s}", f"tag={cfg.tag}_s{s}"]), methods, log)
+
+    shared = sorted(set.intersection(*(set(r) for r in per_seed.values())))
+    mean, std = {}, {}
+    for m in shared:
+        metrics = {k for r in per_seed.values() for k, v in r[m].items()
+                   if isinstance(v, (int, float))}
+        mean[m], std[m] = {}, {}
+        for k in sorted(metrics):
+            vals = np.array([per_seed[s][m].get(k, np.nan) for s in seeds], dtype=np.float64)
+            mean[m][k] = float(np.nanmean(vals))
+            std[m][k] = float(np.nanstd(vals))
+
+    out_dir = os.path.join(cfg.out_dir, f"{cfg.tag}_{cfg.data.dataset}_{cfg.model.name}_seeds")
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "seed_aggregate.json"), "w") as f:
+        json.dump({"seeds": list(seeds), "mean": mean, "std": std}, f, indent=2)
+    log.info("\n[mean over seeds]\n" + format_table(mean))
+    log.info(f"seed aggregate ({len(seeds)} seeds) -> {out_dir}/seed_aggregate.json")
+    return {"per_seed": per_seed, "mean": mean, "std": std}
 
 
 def main():
@@ -121,6 +154,8 @@ def main():
     cfg = cfg.override(["federated.enabled=true"] + (args.set or []))
     log = get_logger()
     log.info(f"device: {device_info()}")
+    if args.seeds:
+        return compare_seeds(cfg, args.methods, args.seeds, log)
     return compare(cfg, args.methods, log)
 
 
