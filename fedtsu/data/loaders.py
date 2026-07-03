@@ -57,6 +57,12 @@ def load_finance(
         df = pd.read_csv(path)
     else:
         raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False)
+        if raw is None or len(raw) == 0:
+            raise RuntimeError(
+                f"yfinance returned no data for {tickers} ({start}..{end}); "
+                "check network access / ticker symbols, or reuse a cached CSV in "
+                f"'{root}'."
+            )
         close = raw["Close"] if "Close" in raw.columns.get_level_values(0) else raw
         close = pd.DataFrame(close)
         close = close.ffill().bfill()
