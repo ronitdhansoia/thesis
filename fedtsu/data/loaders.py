@@ -4,17 +4,28 @@ followed by numeric feature columns; the target column name is returned too.
 Sources:
 - ETT (ETTh1/h2, ETTm1/m2): auto-downloaded from the official ETDataset repo.
 - finance: equity indices + FX via yfinance (adjusted close).
-- electricity (UCI ECL): expects the standard LTSF ``electricity.csv`` in the
-  cache (large, license-gated mirror); we give a clear message if absent.
+- electricity / traffic / solar (large benchmarks): auto-downloaded from the
+  LSTNet benchmark mirror (Lai et al., github.com/laiguokun) and converted to
+  the LTSF layout (date + series columns, target ``OT`` last). If the standard
+  LTSF ``electricity.csv`` is already in the cache it is used as-is.
 """
 from __future__ import annotations
 
 import os
+import urllib.request
 
 import pandas as pd
 
 _ETT_BASE = "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small"
 _ETT_FILES = {"ETTh1", "ETTh2", "ETTm1", "ETTm2"}
+
+_LSTNET_BASE = "https://raw.githubusercontent.com/laiguokun/multivariate-time-series-data/master"
+# name -> (remote path, series start, sampling freq); shapes per the LSTNet paper.
+_LSTNET = {
+    "electricity": ("electricity/electricity.txt.gz", "2012-01-01", "h"),    # 26304 x 321, hourly kWh
+    "traffic": ("traffic/traffic.txt.gz", "2015-01-01", "h"),                # 17544 x 862, road occupancy
+    "solar": ("solar-energy/solar_AL.txt.gz", "2006-01-01", "10min"),        # 52560 x 137, PV power
+}
 
 
 def _cache_path(root: str, name: str) -> str:
@@ -76,28 +87,55 @@ def load_finance(
     return df[ordered], tgt
 
 
-def load_electricity(root: str = "data_cache") -> tuple[pd.DataFrame, str]:
-    """UCI Electricity (ECL), LTSF benchmark format: date + 320 series + OT."""
-    path = _cache_path(root, "electricity.csv")
-    if not os.path.exists(path):
-        raise FileNotFoundError(
-            "electricity.csv not found in the data cache. The UCI ECL benchmark file "
-            "is license-gated; download the standard LTSF 'electricity.csv' (date + "
-            "321 columns, target 'OT') and place it at "
-            f"'{path}'. ETT and finance work out of the box."
-        )
-    df = pd.read_csv(path)
-    return df, "OT"
+def load_lstnet(name: str, root: str = "data_cache") -> tuple[pd.DataFrame, str]:
+    """Large LSTNet benchmarks (electricity/traffic/solar) in LTSF layout.
+
+    A pre-existing LTSF ``<name>.csv`` (date + series + OT) in the cache wins;
+    otherwise the raw ``.txt.gz`` matrix is fetched once and dates are stamped
+    from the documented series start/frequency. The last series is the target
+    ``OT`` (LTSF convention).
+    """
+    if name not in _LSTNET:
+        raise ValueError(f"unknown LSTNet dataset '{name}', expected one of {set(_LSTNET)}")
+    csv_path = _cache_path(root, f"{name}.csv")
+    if os.path.exists(csv_path):
+        return pd.read_csv(csv_path), "OT"
+
+    remote, start, freq = _LSTNET[name]
+    base = os.path.basename(remote)                       # e.g. electricity.txt.gz
+    txt = _cache_path(root, base[:-3])                    # unpacked copy, if present
+    gz = _cache_path(root, base)
+    if not os.path.exists(txt) and not os.path.exists(gz):
+        urllib.request.urlretrieve(f"{_LSTNET_BASE}/{remote}", gz)
+    src = txt if os.path.exists(txt) else gz
+    df = pd.read_csv(src, header=None, dtype="float32")
+    df.columns = [str(i) for i in range(df.shape[1] - 1)] + ["OT"]
+    dates = pd.Series(pd.date_range(start, periods=len(df), freq=freq), name="date")
+    return pd.concat([dates, df], axis=1), "OT"
+
+
+def _cap_channels(df: pd.DataFrame, target: str, max_channels: int | None) -> pd.DataFrame:
+    """Deterministically subsample to ``max_channels`` series (target always kept,
+    last). Evenly spaced across the series so the subset stays representative."""
+    cols = [c for c in df.columns if c != "date"]
+    if not max_channels or len(cols) <= max_channels:
+        return df
+    rest = [c for c in cols if c != target]
+    step = len(rest) / max(1, max_channels - 1)
+    keep = [rest[int(i * step)] for i in range(max_channels - 1)] if max_channels > 1 else []
+    return df[["date"] + keep + [target]]
 
 
 def load_raw(cfg) -> tuple[pd.DataFrame, str]:
     """Dispatch on ``cfg.data.dataset``."""
     ds = cfg.data.dataset
     if ds in _ETT_FILES:
-        return load_ett(ds, cfg.data.root)
-    if ds == "finance":
-        return load_finance(cfg.data.tickers, cfg.data.start, cfg.data.end,
-                             cfg.data.root, target=None)
-    if ds == "electricity":
-        return load_electricity(cfg.data.root)
-    raise ValueError(f"unknown dataset '{ds}'")
+        df, target = load_ett(ds, cfg.data.root)
+    elif ds == "finance":
+        df, target = load_finance(cfg.data.tickers, cfg.data.start, cfg.data.end,
+                                  cfg.data.root, target=None)
+    elif ds in _LSTNET:
+        df, target = load_lstnet(ds, cfg.data.root)
+    else:
+        raise ValueError(f"unknown dataset '{ds}'")
+    return _cap_channels(df, target, cfg.data.max_channels), target
