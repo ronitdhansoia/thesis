@@ -15,8 +15,9 @@ import yaml
 
 @dataclass
 class DataConfig:
-    dataset: str = "ETTh1"          # ETTh1/ETTh2/ETTm1/ETTm2 | electricity | finance
+    dataset: str = "ETTh1"          # ETTh1/h2/m1/m2 | electricity | traffic | solar | finance
     root: str = "data_cache"
+    max_channels: int | None = None  # cap #series (evenly-spaced subsample, target kept)
     # finance-specific
     tickers: list[str] = field(default_factory=lambda: ["^GSPC", "^IXIC", "EURUSD=X"])
     start: str = "2015-01-01"
