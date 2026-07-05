@@ -1,0 +1,16 @@
+## UCI electricity (LSTNet benchmark): 26,304 hourly steps x 321 meters, 2012-2014.
+## Channels capped to 32 (evenly-spaced meters incl. OT) to keep PatchTST's
+## channel-independent training tractable on a laptop; temporal scale is untouched.
+tag: main
+data:
+  dataset: electricity
+  max_channels: 32
+model:
+  name: patchtst
+federated:
+  enabled: true
+  num_clients: 5
+  rounds: 15
+  partition: by_segment
+unlearn:
+  forget_client: 0

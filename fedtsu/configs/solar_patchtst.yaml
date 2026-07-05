@@ -1,0 +1,15 @@
+## Solar-energy AL (LSTNet benchmark): 52,560 ten-minute steps x 137 PV plants, 2006.
+## Channels capped to 32 (evenly-spaced plants incl. OT); temporal scale untouched.
+tag: main
+data:
+  dataset: solar
+  max_channels: 32
+model:
+  name: patchtst
+federated:
+  enabled: true
+  num_clients: 5
+  rounds: 15
+  partition: by_segment
+unlearn:
+  forget_client: 0

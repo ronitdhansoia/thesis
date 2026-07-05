@@ -1,0 +1,15 @@
+## PeMS traffic (LSTNet benchmark): 17,544 hourly steps x 862 road sensors, 2015-2016.
+## Channels capped to 32 (evenly-spaced sensors incl. OT); temporal scale untouched.
+tag: main
+data:
+  dataset: traffic
+  max_channels: 32
+model:
+  name: patchtst
+federated:
+  enabled: true
+  num_clients: 5
+  rounds: 15
+  partition: by_segment
+unlearn:
+  forget_client: 0
