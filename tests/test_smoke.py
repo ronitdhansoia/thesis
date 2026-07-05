@@ -54,6 +54,20 @@ def test_window_shapes():
     assert b - a == 24
 
 
+def test_cap_channels():
+    from fedtsu.data.loaders import _cap_channels
+
+    df = _synthetic_df(n=50, c=10)
+    capped = _cap_channels(df, "OT", 4)
+    assert list(capped.columns[:1]) == ["date"] and capped.columns[-1] == "OT"
+    assert capped.shape == (50, 5)  # date + 4 series
+    # deterministic + spread across the series
+    assert list(capped.columns) == list(_cap_channels(df, "OT", 4).columns)
+    # no-ops: cap disabled or wider than the frame
+    assert _cap_channels(df, "OT", None).shape == df.shape
+    assert _cap_channels(df, "OT", 99).shape == df.shape
+
+
 def test_all_models_forward():
     df = _synthetic_df()
     for name in ["patchtst", "itransformer", "lstm"]:
