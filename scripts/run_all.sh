@@ -17,10 +17,16 @@ echo "== [3/5] method vs baselines (the main comparison table) =="
 $PY fedtsu.experiments.run_compare --set model.name=patchtst data.dataset=finance \
     federated.num_clients=5 federated.rounds=20 federated.partition=by_segment unlearn.forget_client=0
 
-echo "== [4/5] ablations + recurrent contrast =="
+echo "== [4/6] large-scale benchmarks (traffic / electricity / solar, 3 seeds) =="
+for ds in traffic electricity solar; do
+    $PY fedtsu.experiments.run_compare --config fedtsu/configs/${ds}_patchtst.yaml \
+        --seeds 42 43 44
+done
+
+echo "== [5/6] ablations + recurrent contrast =="
 $PY fedtsu.experiments.ablations --rounds 20 --clients 5
 
-echo "== [5/5] Chronos-2 foundation-model stream deletion (committed result) =="
+echo "== [6/6] Chronos-2 foundation-model stream deletion (committed result) =="
 $PY fedtsu.experiments.run_chronos --device cpu --finetune-epochs 3
 
 echo "All done. Tables under results/."
