@@ -92,6 +92,31 @@ def fig_ablation():
     print("wrote fig_ablation.png")
 
 
+# ------------------------------------------- Fig 5: scale across datasets
+def fig_datasets():
+    """Seed-averaged MIA AUC per dataset: does forgetting hold at scale?"""
+    datasets = ["finance", "traffic", "electricity", "solar"]
+    aggs = {ds: _load(f"results/main_{ds}_patchtst_seeds/seed_aggregate.json")
+            for ds in datasets}
+    aggs = {ds: a for ds, a in aggs.items() if a}
+    if len(aggs) < 2:
+        return
+    methods = [("original", "#888"), ("ours", "#e34a33"), ("retrain", "#2b8cbe")]
+    x = np.arange(len(aggs)); w = 0.26
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    for i, (m, color) in enumerate(methods):
+        mu = [aggs[ds]["mean"][m]["mia_auc"] for ds in aggs]
+        sd = [aggs[ds]["std"][m]["mia_auc"] for ds in aggs]
+        ax.bar(x + (i - 1) * w, mu, w, yerr=sd, capsize=3, label=m, color=color)
+    ax.axhline(0.5, ls="--", c="k", lw=1)
+    ax.set_xticks(x); ax.set_xticklabels(list(aggs))
+    ax.set_ylabel("window-MIA AUC (mean ± std, 3 seeds)")
+    ax.set_title("Forgetting across dataset scales (PatchTST, 5 clients, by-segment)")
+    ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(f"{OUT}/fig_datasets.png"); plt.close(fig)
+    print("wrote fig_datasets.png")
+
+
 # --------------------------------------------------------- Fig 4: Chronos
 def fig_chronos():
     ch = _load("results/chronos2_deletion/chronos_results.json")
@@ -116,5 +141,5 @@ def fig_chronos():
 
 
 if __name__ == "__main__":
-    fig_comparison(); fig_recurrent(); fig_ablation(); fig_chronos()
+    fig_comparison(); fig_recurrent(); fig_ablation(); fig_chronos(); fig_datasets()
     print("figures ->", OUT)
