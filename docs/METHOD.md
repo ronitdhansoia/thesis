@@ -5,7 +5,7 @@ How the pipeline maps onto the codebase, for anyone extending it.
 ## Data → federation → unlearning → verification
 
 ```
-data/loaders.py      raw frames (ETT auto-dl, finance via yfinance, electricity)
+data/loaders.py      raw frames (ETT auto-dl, finance via yfinance, electricity/traffic/solar auto-dl)
 data/windows.py      (seq_x, seq_y, seq_x_mark, seq_y_mark) + absolute-time tracking
 data/partition.py    client shards (iid | by_segment)            ─┐
 federated/server.py  FedAvg loop + weighted aggregation           │ trains the
