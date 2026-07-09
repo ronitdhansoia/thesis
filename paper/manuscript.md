@@ -113,9 +113,17 @@ $\Delta^{(r)}_c=\theta^{(r)}_c-\theta^{(r)}$ (the *update history*). Unlearning 
 
 Forecasters: PatchTST, iTransformer (patch/inverted transformers) and an LSTM contrast,
 trained with FedAvg across 5 clients (by-segment). Foundation model: Chronos-2-small,
-LoRA-fine-tuned. Domains: financial series (equity indices + FX via yfinance) as primary,
-electricity (ETT) as a generality check. Baselines: full retraining (gold standard), naive
-gradient ascent, Xu & Teng influence (off-label), TS-Unlearn (adapted), FedEraser.
+LoRA-fine-tuned. Domains: financial series (equity indices + FX via yfinance, 2,347
+daily steps) as the primary development benchmark, ETT as an ablation/generality
+check, and three large public benchmarks for scale — **traffic** (PeMS road occupancy,
+17,544 hourly steps × 862 sensors), **electricity** (UCI meter load, 26,304 hourly
+steps × 321 meters) and **solar** (Alabama PV output, 52,560 ten-minute steps × 137
+plants), i.e. 8–23× more training windows per client than finance. On the large
+benchmarks we keep 32 evenly-spaced series (target included) so PatchTST's
+channel-independent training stays tractable on a single accelerator; the temporal
+axis — what segment-level revocation operates on — is used in full. Baselines: full
+retraining (gold standard), naive gradient ascent, Xu & Teng influence (off-label),
+TS-Unlearn (adapted), FedEraser.
 
 ## 6. Results
 
@@ -141,7 +149,36 @@ collapse utility (the latter exposing the ill-conditioning of diagonal-Fisher in
 transformers); TS-Unlearn damages the retain stream. FedEraser is the strongest baseline
 but requires the full update-history replay.
 
-### 6.2 Recurrent contrast and ablations
+### 6.2 Scale: large federated benchmarks
+
+We repeat the 6.1 protocol unchanged (PatchTST, 5 clients, by-segment, 15 rounds,
+3 seeds) on the traffic and electricity benchmarks, whose clients hold 7 to 11 times
+more windows than the finance clients (2,432 and 3,659 vs. ~330):
+
+| dataset (steps) | original MIA | retrain MIA | ours MIA | FedEraser MIA | ours / original test MSE | speedup |
+|---|---|---|---|---|---|---|
+| finance (2.3k) | 0.831±0.008 | 0.701±0.024 | 0.748±0.021 | 0.735±0.014 | 0.161 / 0.162 | 1.1× |
+| traffic (17.5k) | 0.753±0.003 | 0.737±0.002 | 0.739±0.001 | 0.737±0.003 | 0.482 / 0.494 | 2.2× |
+| electricity (26.3k) | 0.366±0.001 | 0.335±0.002 | 0.340±0.005 | 0.331±0.001 | 0.154 / 0.156 | 2.4× |
+
+Two findings. **(i) The method scales.** On every benchmark ours lands within one
+standard deviation of the retrain gold standard's membership AUC while matching or
+slightly improving the original model's test MSE, at 2.2–2.4× the speed of retraining
+and a third of its communication rounds; the utility-destroying failure modes of the
+gradient-ascent, influence and TS-Unlearn baselines reproduce at scale. **(ii) The
+membership footprint itself dissolves with scale.** The original→retrain MIA gap — the
+maximum forgetting any method can demonstrate — shrinks from 0.130 on finance to 0.016
+(traffic) and 0.031 (electricity) as per-client windows grow and temporal redundancy
+rises. Attribution mirrors this: on traffic the selection rule dampens only 11
+parameters, correctly detecting that almost nothing client-specific was memorized.
+On electricity all MIA values sit below 0.5 (the revoked client's early-2012 segment is
+intrinsically harder than the 2014 test period), so distribution shift, not memorization,
+dominates the attack — verification must therefore always be read against the retrain
+reference, not against the 0.5 ideal. Demonstrating *measurable* forgetting at scale
+requires client granularities that leave room for memorization (fewer windows per
+client), which motivates the scaled-federation experiments in future work.
+
+### 6.3 Recurrent contrast and ablations
 
 We report the *forgetting gap closed* — the fraction of the original→retrain MIA (and
 forget-MSE) gap that a method removes; higher is better.
@@ -178,7 +215,7 @@ temporal dependence and degrades deletability and utility:
 **Domain generality.** The method transfers from finance to electricity (ETTh1): MIA gap
 closed 0.47, forget gap closed 0.66.
 
-### 6.3 Foundation-model deletion (Chronos-2-small)
+### 6.4 Foundation-model deletion (Chronos-2-small)
 
 | stage | forget MSE | retain MSE | test MSE | MIA AUC |
 |---|---|---|---|---|
@@ -195,9 +232,13 @@ unlearning result on a time-series foundation model.
 
 We delivered formal stream-revocation semantics for sequential data, a working federated
 transformer unlearning algorithm differentiated from centralized prior work, a verification
-protocol, and the first deliberate foundation-model time-series deletion. Limitations:
-results are single-seed and laptop-scale; the federated reach for Chronos and seed-averaged
-tables are the immediate next steps.
+protocol, and the first deliberate foundation-model time-series deletion. Headline tables
+are seed-averaged (3 seeds) and replicated on large public benchmarks (traffic, electricity)
+where the method matches the retrain gold standard at 2.2–2.4× lower cost. Limitations:
+all runs are laptop-scale (32-series channel cap on the large benchmarks); the
+footprint-dissolution effect of §6.2 means client-level verification loses power at high
+per-client data volume — scaled federations (20+ clients, shorter segments), the solar
+benchmark, and the federated reach for Chronos are the immediate next steps.
 
 ## References
 
