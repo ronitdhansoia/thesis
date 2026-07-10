@@ -20,8 +20,11 @@ revoked client.
 - **Forecasters:** PatchTST, iTransformer (patch/attention transformers) + an LSTM
   contrast (to show attribution degrades under recurrence).
 - **Foundation model:** Chronos-2-small (LoRA fine-tuning).
-- **Data:** financial series (equity indices, FX via `yfinance`); electricity load
-  (ETT, UCI) as a generality check.
+- **Data:** financial series (equity indices, FX via `yfinance`) as the development
+  benchmark; ETT for ablations; three large public benchmarks for scale — **traffic**
+  (PeMS, 17,544 hourly steps × 862 sensors), **electricity** (UCI, 26,304 hourly
+  steps × 321 meters), **solar** (52,560 ten-minute steps × 137 plants) — all
+  auto-downloaded on first use.
 
 ## Layout
 ```
@@ -58,10 +61,14 @@ python -m fedtsu.experiments.ablations       --rounds 20 --clients 5
 python -m fedtsu.experiments.run_chronos     --device cpu --finetune-epochs 3
 ```
 
-## Headline results (single seed, laptop-scale; see `paper/manuscript.md`)
+## Headline results (3 seeds; see `paper/manuscript.md`)
 - **Federated forgetting**: our method moves window-MIA AUC 0.835 → ~0.73 (toward the
   retrain gold standard 0.67) with utility preserved, at **3× fewer communication rounds**
   than retraining/FedEraser. Naive ascent and influence baselines collapse utility.
+- **Scale** (traffic 17.5k steps, electricity 26.3k): ours lands within one std of the
+  retrain gold standard's MIA on every benchmark at 2.2–2.4× speedup, and the
+  original→retrain membership gap itself shrinks with per-client data volume — the
+  footprint-dissolution effect (manuscript §6.2).
 - **Foundation model**: a LoRA stream fine-tuned into Chronos-2-small (membership AUC
   0.51→0.65) is deleted back to **AUC ≈ 0.5**, retain/test preserved — the first deliberate
   unlearning result on a time-series foundation model.
