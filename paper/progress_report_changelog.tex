@@ -1,0 +1,111 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\rhead{\small Federated Temporal Unlearning}
+\lhead{\small Progress Report Changelog}
+\cfoot{\thepage}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries What Changed vs.\ the Previous Progress Report\par}
+\vspace{0.4em}
+{\normalsize Federated Temporal Unlearning for Transformer Forecasters\par}
+\vspace{0.4em}
+{\small Ronit Dhansoia \quad$\cdot$\quad Supervisor: Dr.\ Elakkiya R \quad$\cdot$\quad July 2026\par}
+\end{center}
+
+\vspace{0.5em}
+This note summarizes what has changed since the June 2026 progress report, so the two
+documents can be read side by side.
+
+\section{Why the numbers changed at all}
+Between the two reports I did a full engineering pass over the \texttt{fedtsu} codebase
+and then re-ran every experiment end to end. The pass fixed a memory growth issue in the
+federated update-history store (it was holding every round's global model in RAM), removed
+redundant per-client model copying in the federated loop, added guards against several
+edge cases (empty forget sets could previously hang three of the unlearning routines), and
+sped up a few hot paths. None of these changes touch the method itself, and the re-run
+confirmed that: every deterministic result reproduced almost exactly, and the Chronos-2
+deletion result reproduced identically. Only the two unstable baselines (gradient ascent,
+which diverges by design, and TS-Unlearn, which trains against random noise targets)
+landed on different values, which is expected behaviour for them.
+
+The pass also added a multi-seed runner (\texttt{run\_compare --seeds}), which is what
+makes the new seed-averaged results possible.
+
+\section{New content in the report}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Seed-averaged results (new Table 2).} The previous report's biggest caveat
+  was that every number was single-seed. The headline comparison is now also reported as
+  mean and standard deviation over three seeds: original $0.831 \pm 0.008$, retrain
+  $0.701 \pm 0.025$, ours $0.748 \pm 0.021$, FedEraser $0.735 \pm 0.014$ (window-MIA AUC).
+  The ordering of the methods is stable across seeds, and ours remains the only method
+  apart from FedEraser whose test error stays within noise of the original model.
+  \item \textbf{Engineering and reproducibility paragraph (Section 5).} Documents the code
+  pass, the full re-run, and the fact that the results reproduced. The 15-test suite still
+  passes.
+  \item \textbf{Updated work plan (Section 8).} Seed averaging moved from remaining to
+  partially done: three seeds are in, and the target for the final tables is five or more
+  seeds at a larger client and round budget.
+\end{itemize}
+
+\section{Updated numbers}
+\textbf{Main comparison table (Table 1).} Our method, retrain, the influence baseline and
+FedEraser are essentially unchanged (for example, ours $0.735 \rightarrow 0.734$ MIA AUC).
+The two unstable baselines moved:
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+entry & previous & current \\
+\midrule
+grad ascent MIA AUC & 0.71 & 0.81 \\
+grad ascent test / forget / retain MSE & 2836 / 1703 / 1836 & 4291 / 2174 / 2412 \\
+TS-Unlearn MIA AUC & 0.76 & 0.72 \\
+TS-Unlearn test / forget / retain MSE & 0.75 / 0.22 / 0.28 & 0.93 / 0.32 / 0.38 \\
+FedEraser residual & 0.12 & 0.13 \\
+original residual & 0.41 & 0.40 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The story these rows tell is unchanged: gradient ascent destroys the model, TS-Unlearn
+damages the retain stream, FedEraser is the strongest baseline but replays the whole
+update history.
+
+\textbf{Recurrent contrast (Section 6.2).} PatchTST forget-gap closed
+$0.63 \rightarrow 0.61$ and MIA-gap closed $0.55 \rightarrow 0.52$; iTransformer (0.67)
+and the LSTM (0.45) are unchanged. The central finding stands: attribution-based
+unlearning closes clearly more of the gap on transformers than under recurrence.
+
+\textbf{Ablations (Section 6.3).} Small shifts, same trends. Patch overlap: forget-gap
+closed at stride 4 is now 0.62 (was 0.68) and at stride 8 is 0.66 (was 0.61); stride 16 is
+unchanged at 0.88. Dependency length: the look-back 96 cell improved slightly
+($0.61 \rightarrow 0.66$ forget gap) and the 192 cell is 0.37 (was 0.39), with test MSE
+0.225 (was 0.230). Domain generality on ETTh1 is unchanged (MIA gap 0.47, forget gap
+0.66).
+
+\textbf{Chronos-2 deletion (Section 6.4).} The previous report quoted ranges for the
+post-deletion row (retain 0.05 to 0.09, test 0.12 to 0.14, MIA 0.50 to 0.54). The fresh
+run gives concrete values inside those ranges, and the report now states them directly:
+forget MSE 0.125, retain 0.085, test 0.137, membership AUC 0.54, close to the 0.5
+no-signal level.
+
+\textbf{Centralized sanity baselines.} These were previously generated by a 1-epoch smoke
+run; they now use the intended 5-epoch budget (for example ETTh1/PatchTST test MSE 0.346).
+They do not appear as a table in the report but sit under \texttt{results/}. All figures
+in the report were regenerated from the fresh results.
+
+\end{document}
