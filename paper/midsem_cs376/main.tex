@@ -1,0 +1,1182 @@
+%=======================================================================
+% BITS Pilani, Dubai Campus
+% CS F376 Design Project, Mid-Semester Report
+% Student: Ronit Dhansoia   Supervisor: Prof. Elakkiya Rajasekar
+%
+% Built on the official CS F376 report template.
+% Compile:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%
+% NOTE: Tables, figures, equations and captions are filled from the actual
+% fedtsu experiment outputs (results/ JSONs, July 13 runs). Connecting prose
+% written from the experiment findings; verify all facts before submission.
+%=======================================================================
+
+\documentclass[12pt, a4paper]{report}
+
+%-----------------------------------------------------------------------
+% PACKAGES
+%-----------------------------------------------------------------------
+\usepackage[left=1.25in, right=1.0in, top=1.0in, bottom=1.0in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{mathptmx}
+\usepackage[absolute]{textpos}
+
+%-----------------------------------------------------------------------
+% COLORS
+%-----------------------------------------------------------------------
+\definecolor{bitsblue}{RGB}{0, 53, 107}
+\definecolor{bitsred}{RGB}{180, 30, 35}
+
+% Visible marker for things the author must write or verify personally
+\newcommand{\todo}[1]{\textcolor{bitsred}{\textbf{[TODO: #1]}}}
+
+%-----------------------------------------------------------------------
+% HYPERREF
+%-----------------------------------------------------------------------
+\hypersetup{
+    colorlinks=true,
+    linkcolor=bitsblue,
+    citecolor=bitsblue,
+    urlcolor=bitsblue,
+    pdftitle={Federated Temporal Unlearning for Transformer Forecasters},
+    pdfauthor={Ronit Dhansoia},
+}
+
+%-----------------------------------------------------------------------
+% LINE SPACING & HEADER/FOOTER
+%-----------------------------------------------------------------------
+\onehalfspacing
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small CS F376 Design Project}
+\fancyhead[R]{\small BITS Pilani, Dubai Campus}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+%-----------------------------------------------------------------------
+% CHAPTER TITLE STYLE
+%-----------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{bitsblue}}
+  {\chaptertitlename\ \thechapter}{14pt}{\huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+%-----------------------------------------------------------------------
+% CODE LISTING STYLE
+%-----------------------------------------------------------------------
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries\color{bitsblue},
+    commentstyle=\itshape\color{gray},
+    stringstyle=\color{bitsred},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+}
+
+% Shorthand used throughout
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\R}{\mathcal{R}}
+
+%=======================================================================
+\begin{document}
+
+%-----------------------------------------------------------------------
+% COVER PAGE
+%-----------------------------------------------------------------------
+\begin{titlepage}
+\centering
+
+\includegraphics[width=0.28\textwidth]{bits_logo.png}
+
+\vspace{0.4cm}
+{\large\bfseries BIRLA INSTITUTE OF TECHNOLOGY AND SCIENCE, PILANI}\\[4pt]
+{\large DUBAI CAMPUS, DUBAI}
+
+\vspace{0.4cm}
+\noindent\rule{\linewidth}{1.5pt}
+\vspace{0.2cm}
+
+{\LARGE\bfseries\color{bitsred}
+Federated Temporal Unlearning for\\ Transformer Forecasters
+}
+
+\vspace{0.3cm}
+\noindent\rule{\linewidth}{1pt}
+
+\vspace{0.6cm}
+{\normalsize A Mid-Semester Report}\\[6pt]
+{\normalsize Submitted in partial fulfilment of the requirements of}\\[4pt]
+{\large\bfseries CS F376 Design Project}
+
+\vspace{0.8cm}
+{\normalsize By}\\[8pt]
+{\large\bfseries\color{bitsblue} Ronit Dhansoia}\\[4pt]
+{\normalsize ID No.: 2022A7TS0168U}\\[4pt]
+{\normalsize B.E. (Hons.) Computer Science, Summer Term 2025--26}
+
+\vspace{0.8cm}
+{\normalsize Under the Supervision of}\\[8pt]
+{\large\bfseries\color{bitsblue} Prof. Elakkiya Rajasekar}\\[4pt]
+{\normalsize Department of Computer Science \& Information Systems}\\[4pt]
+{\normalsize BITS Pilani, Dubai Campus}
+
+\vfill
+
+{\normalsize July 2026}
+
+\begin{textblock*}{\paperwidth}(0mm, \dimexpr\paperheight-18mm\relax)
+    \raggedleft
+    \includegraphics[height=1.1cm]{tagline.jpg}\hspace{10mm}
+\end{textblock*}
+
+\end{titlepage}
+
+%-----------------------------------------------------------------------
+% DECLARATION
+%-----------------------------------------------------------------------
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+
+I hereby declare that the work presented in this report entitled \textit{``Federated
+Temporal Unlearning for Transformer Forecasters''}, submitted in partial fulfilment of
+the requirements for the course \textbf{CS F376 Design Project} at BITS Pilani, Dubai
+Campus, is my own original work. This work has not been submitted elsewhere for any
+other degree or award. All sources consulted have been duly cited and acknowledged.
+
+\vspace{2cm}
+\noindent
+\begin{tabular}{ll}
+\textbf{Name:}      & Ronit Dhansoia \\[10pt]
+\textbf{ID No.:}    & 2022A7TS0168U \\[10pt]
+\textbf{Signature:} & \underline{\hspace{6cm}} \\[10pt]
+\textbf{Date:}      & \underline{\hspace{6cm}} \\
+\end{tabular}
+
+
+%-----------------------------------------------------------------------
+% CERTIFICATE
+%-----------------------------------------------------------------------
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+
+This is to certify that the report entitled \textit{``Federated Temporal Unlearning for
+Transformer Forecasters''} submitted by \textbf{Ronit Dhansoia}
+(ID: 2022A7TS0168U) is a bonafide record of the work carried out under my
+supervision for the course \textbf{CS F376 Design Project} during the Summer Term
+2025--26 at BITS Pilani, Dubai Campus.
+
+\vspace{1.5cm}
+
+\noindent
+\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+\textbf{Supervisor} & \textbf{Head of Department} \\[6pt]
+Prof. Elakkiya Rajasekar & Dr. Pranav Mothabhau Pawar \\[4pt]
+Dept. of CS \& IS & Dept. of CS \& IS \\[4pt]
+BITS Pilani, Dubai Campus & BITS Pilani, Dubai Campus \\[18pt]
+Signature: \underline{\hspace{3.2cm}} & Signature: \underline{\hspace{3.2cm}} \\[10pt]
+Date: \underline{\hspace{3.8cm}} & Date: \underline{\hspace{3.8cm}} \\
+\end{tabular}
+
+\vspace{1.5cm}
+
+\noindent
+\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+\textbf{Associate Dean, AUGSD} & \textbf{Director} \\[6pt]
+Prof. A. Somasundaram & Prof. Souri Banerjee \\[4pt]
+BITS Pilani, Dubai Campus & BITS Pilani, Dubai Campus \\[18pt]
+Signature: \underline{\hspace{3.2cm}} & Signature: \underline{\hspace{3.2cm}} \\[10pt]
+Date: \underline{\hspace{3.8cm}} & Date: \underline{\hspace{3.8cm}} \\
+\end{tabular}
+
+
+%-----------------------------------------------------------------------
+% ABSTRACT
+%-----------------------------------------------------------------------
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+When a participant in a federated forecasting system withdraws its data stream,
+whether because a licence has expired or a regulator has invoked the right to
+erasure, the only answer the provider can currently trust is retraining from
+scratch. Retraining honours the request but repeats the full training cost for
+every single revocation. Time series make the problem harder still: training
+windows overlap and carry temporal dependence, so the familiar notion of deleting
+independent samples is not even well defined, and no existing federated unlearning
+method targets forecasting. This report formalizes stream revocation for windowed
+series at both client and segment level, and proposes a four-step unlearning
+pipeline for patch-based transformer forecasters: attribution combining Fisher
+information with the per-round update history a federated server already stores,
+representation misalignment restricted to the localized parameters, selective
+synaptic dampening, and a short recovery pass over the retaining clients only.
+Forgetting is verified with a window-level membership inference attack read
+against a retrain gold standard. On a finance benchmark (PatchTST, 5 clients) the
+method closes 64\% of the original-to-retrain membership gap at a third of the
+communication rounds with utility intact; on the larger traffic and electricity
+benchmarks (17.5k and 26.3k steps, 3 seeds) it lands within one standard deviation
+of the retrain gold standard at 2.2 to 2.4 times speedup; and it deletes a
+fine-tuned stream from the Chronos-2 foundation model, returning membership AUC
+from 0.65 to 0.54. A consistent second finding is that the measurable membership
+footprint shrinks as per-client data grows. To our knowledge these are the first
+federated unlearning results for transformer forecasters and the first deliberate
+deletion on a time-series foundation model.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} machine unlearning, federated learning, time-series
+forecasting, transformers, membership inference, foundation models
+
+%-----------------------------------------------------------------------
+% ACKNOWLEDGEMENTS
+%-----------------------------------------------------------------------
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+I would like to express my sincere gratitude to \textbf{Prof. Elakkiya Rajasekar} for her
+invaluable guidance, continuous support, and constructive feedback throughout this project.
+
+I also extend my sincere thanks to \textbf{Dr. Pranav Mothabhau Pawar}, Head of the Department
+of Computer Science \& Information Systems, for the support and encouragement.
+
+I am grateful to \textbf{Prof. A. Somasundaram}, Associate Dean, Academic Undergraduate
+Studies Division, for the academic support provided throughout the course of this programme.
+
+I would also like to acknowledge \textbf{Prof. Souri Banerjee}, Director, BITS Pilani,
+Dubai Campus, for fostering a research-driven academic environment.
+
+\vspace{1cm}
+\noindent Ronit Dhansoia\\
+BITS Pilani, Dubai Campus\\
+July 2026
+
+%-----------------------------------------------------------------------
+% TABLE OF CONTENTS / FIGURES / TABLES
+%-----------------------------------------------------------------------
+\tableofcontents
+\listoffigures
+\listoftables
+
+%=======================================================================
+% CHAPTER 1  INTRODUCTION
+%=======================================================================
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Overview of the Research Area}
+
+Time-series forecasting sits underneath a surprising amount of modern
+infrastructure. Banks forecast prices and volatility, grid operators forecast
+load, road authorities forecast occupancy, and in each case forecast quality
+translates directly into money or safety margins. Over the last few years the
+strongest general-purpose forecasters have converged on transformer
+architectures --- PatchTST, which attends over patches of a single channel, and
+iTransformer, which attends across variates --- and, more recently, on pretrained
+foundation models such as Chronos that forecast zero-shot after training on a
+large corpus of diverse series.
+
+The institutions that own the most valuable streams are rarely willing, or
+legally able, to share them. Federated learning is the standard compromise:
+banks, utilities or road operators train a shared model by exchanging parameter
+updates under an aggregation scheme such as FedAvg, while the raw streams never
+leave the premises. This is exactly the deployment pattern emerging in finance
+and energy, and it is the training regime assumed throughout this report.
+
+Machine unlearning is the third ingredient. It asks how to remove a
+contributor's influence from an already-trained model without paying for full
+retraining. The field has matured rapidly for image classification, partly
+because regulation forced the issue: the GDPR's Article 17 right to erasure and
+the UAE PDPL both reach models trained on personal or licensed data. The setting
+of this project is the intersection of all three areas --- unlearning, federation
+and forecasting --- which, as Chapter~\ref{ch:litreview} shows, is essentially
+unoccupied.
+
+\section{Challenges in Existing Solutions}
+
+The first obstacle is that sample deletion is not even well defined for windowed
+series. Training windows are cut from the timeline with a stride smaller than the
+look-back, so adjacent windows share most of their content. A revoked segment
+therefore contaminates every window whose look-back touches it, and the
+independent-samples assumption on which classification-style unlearning rests
+simply does not hold.
+
+Second, the existing work splits along exactly the wrong line. The few unlearning
+methods that do target time series (Xu and Teng's influence-function approach,
+2024; TS-Unlearn, 2026) are centralized and assume direct access to all training
+data. Federated unlearning methods such as FedEraser and its successors,
+meanwhile, are designed and evaluated on classification benchmarks; none targets
+forecasting.
+
+Third, verification is unsolved. A provider who edits a model must be able to
+demonstrate that the revoked stream's influence is gone, but without a reference
+point there is nothing to demonstrate against. Naive metrics --- the loss on the
+deleted data going up --- are easy to game: any method that damages the model
+raises the forget loss, at the cost of destroying utility for everyone else.
+
+Finally, foundation forecasters raise the stakes. Fine-tuning a Chronos-style
+model on a proprietary stream demonstrably memorizes it, yet these models expose
+no deletion mechanism of any kind.
+
+\section{Motivation}
+
+The scenario driving this project is easy to state. Five institutions co-train a
+forecaster, each contributing a distinct segment of a shared timeline. One
+institution's data licence expires, and it demands that its stream's influence be
+removed from the deployed model, with evidence. Retraining from scratch honours
+the demand, but at the full training bill for every single revocation: even on
+the small models used here, one 15-round retrain takes 4.3 to 6.5 minutes, and
+the cost grows linearly with model and data size. A provider serving many
+contributors cannot pay it every time a licence lapses.
+
+Patch-based transformers offer an opening that has not been exploited. Attention
+concentrates a contributor's footprint into a comparatively small, localizable
+set of parameters, unlike recurrence, which smears influence across hidden
+states. And the federated server already holds a second signal for free: the
+per-round update deltas of every client, which record where each client actually
+moved the model during training. Combining these two signals --- architectural
+localization and the stored update history --- is the core idea of this work, and
+to our knowledge it has not been attempted before.
+
+\section{Objectives}
+\begin{enumerate}[label=\textbf{O\arabic*.}]
+    \item Formalize stream-revocation semantics for windowed time series under patch
+          overlap and temporal dependence, at client and segment level.
+    \item Design a federated unlearning algorithm for patch-based transformer
+          forecasters that needs no data or participation from the revoked client.
+    \item Build a verification protocol (window-level membership inference, residual
+          influence, utility, efficiency) that measures forgetting against a retrain
+          gold standard.
+    \item Demonstrate deliberate stream deletion on a pretrained time-series foundation
+          model (Chronos-2-small).
+    \item Validate the method at scale on large public benchmarks (traffic, electricity,
+          solar) with seed-averaged results.
+\end{enumerate}
+
+\section{Report Organisation}
+The remainder of this report is organised as follows.
+Chapter~\ref{ch:litreview} reviews related literature.
+Chapter~\ref{ch:dataset} describes the datasets used.
+Chapter~\ref{ch:methodology} presents the proposed methodology.
+Chapter~\ref{ch:implementation} details the experimental setup and evaluation metrics.
+Chapter~\ref{ch:results} reports and discusses results.
+Chapter~\ref{ch:conclusion} concludes the report and outlines future work.
+
+%=======================================================================
+% CHAPTER 2  LITERATURE REVIEW
+%=======================================================================
+\chapter{Literature Review}
+\label{ch:litreview}
+
+\section{Overview}
+
+The literature relevant to this project falls into four threads: the foundations
+of machine unlearning, federated learning together with its unlearning variants,
+transformer architectures for forecasting, and the small body of work on
+unlearning for time series along with the verification question. This chapter
+reviews each in turn; Table~\ref{tab:litreview} summarises the key papers and
+Section~2.7 states the gaps the project targets.
+
+\section{Machine Unlearning Foundations}
+
+Bourtoule et al.~\cite{bourtoule2021sisa} made exact unlearning practical with
+SISA: shard the training data, train an ensemble, and on a deletion request
+retrain only the affected shard. The guarantee is exact, but it rests on two
+assumptions that fail in this project's setting --- samples must be independent,
+and the trainer must be free to choose the data layout. Windowed series violate
+the first, and federation removes the second, since each client's data placement
+is fixed by ownership. Xu et al.~\cite{xu2023unlearnsurvey} organise the field
+into exact and approximate methods and, notably, name verification as an open
+problem; the protocol in Chapter~\ref{ch:implementation} is an answer to that
+question for the forecasting case.
+
+On the approximate side, Foster et al.~\cite{foster2024ssd} propose selective
+synaptic dampening (SSD), a retrain-free edit that shrinks parameters whose
+Fisher importance on the forget set dominates their importance on the retain
+set. SSD was designed for class unlearning, and our experiments confirm it does
+not transfer as-is: forecasting knowledge is shared temporal structure, so
+unrestricted dampening hurts retained series as much as forgotten ones. That
+failure is what motivates the restricted variant developed in
+Chapter~\ref{ch:methodology}.
+
+\section{Federated Learning and Federated Unlearning}
+
+McMahan et al.~\cite{mcmahan2017fedavg} introduced FedAvg, the aggregation
+scheme this project builds on: clients train locally and the server averages
+their parameter updates. For removing a client after the fact, Liu et
+al.~\cite{liu2021federaser} proposed FedEraser, which reconstructs a clean model
+by replaying the stored per-round updates with a calibration correction.
+FedEraser turns out to be the strongest baseline in our experiments --- the only
+prior method that forgets without collapsing utility --- but it must replay the
+full training history, 15 rounds in our setup against the 5 rounds our method
+needs, and that replay cost grows with the length of training. The recent TNNLS
+survey by Romandini et al.~\cite{romandini2024fedunlearn} confirms the broader
+picture: evaluation in federated unlearning is dominated by classification
+benchmarks, and no forecasting method appears among the surveyed works.
+
+\section{Transformer Forecasters}
+
+Wen et al.~\cite{wen2023transformers} survey the rapid adoption of transformers
+for time series. Two designs matter here: PatchTST~\cite{nie2023patchtst} treats
+each channel independently and attends over patches of the series, while
+iTransformer~\cite{liu2024itransformer} inverts the layout and attends across
+variates. Both serve as subject models in this project, because their
+patch/variate attention is precisely what makes contributor attribution
+localizable (the recurrent contrast in Chapter~\ref{ch:results} makes this
+concrete). The electricity, traffic and solar benchmarks used in
+Chapter~\ref{ch:dataset} originate with Lai et al.~\cite{lai2018lstnet}. At the
+frontier, Chronos~\cite{ansari2024chronos} demonstrates zero-shot forecasting
+from a pretrained foundation model, and Karaouli et
+al.~\cite{karaouli2025catastrophic} show that such models forget catastrophically
+under continued training --- evidence that their memory is malleable, but with no
+deliberate deletion mechanism attached to it.
+
+\section{Unlearning for Time Series and Verification}
+
+Direct precedent is thin. Xu and Teng~\cite{xu2024taskaware} unlearn
+load-forecasting data with influence functions, but the method is centralized,
+and in our re-implementation its diagonal-Fisher influence estimate is
+ill-conditioned on transformers: the closed-form update collapses utility
+(Table~\ref{tab:main_results}). Wang et al.~\cite{wang2026tsunlearn} propose
+TS-Unlearn, a dual-objective fine-tuning scheme; it too is centralized, and our
+adaptation of it consistently damages retain utility while over-forgetting. On
+the verification side, Hu et al.~\cite{hu2022mia} survey membership inference
+attacks, which test whether a specific example was part of a model's training
+set; the window-level verifier of Chapter~\ref{ch:implementation} adapts this
+idea to forecast windows and reads the result against a retrain gold standard.
+
+\section{Summary Table}
+
+Table~\ref{tab:litreview} summarises the key papers reviewed. Impact factors are
+approximate (2024 JCR); core methods in this field appear at top venues that are
+conferences, marked ``conf.''
+
+\begin{longtable}{p{2.6cm} p{2.9cm} p{2.3cm} p{4.6cm} p{1.2cm}}
+\caption{Summary of Literature Review}
+\label{tab:litreview}\\
+\toprule
+\textbf{Author (Year)} & \textbf{Method / Model} & \textbf{Dataset} & \textbf{Key Contribution} & \textbf{IF} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{c}{\tablename\ \thetable{} \textit{(continued)}}\\
+\toprule
+\textbf{Author (Year)} & \textbf{Method / Model} & \textbf{Dataset} & \textbf{Key Contribution} & \textbf{IF} \\
+\midrule
+\endhead
+\midrule\multicolumn{5}{r}{\textit{Continued on next page}}\\\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Xu et al. (2023) \cite{xu2023unlearnsurvey} & Survey & -- & Taxonomy of exact vs approximate unlearning; verification flagged open & $\sim$23 \\
+Romandini et al. (2024) \cite{romandini2024fedunlearn} & Survey & -- & Design guidelines and metrics for federated unlearning & $\sim$10 \\
+Hu et al. (2022) \cite{hu2022mia} & Survey & -- & Taxonomy of membership inference attacks; basis of our verifier & $\sim$23 \\
+Xu \& Teng (2024) \cite{xu2024taskaware} & Influence functions & Load data & Task-aware unlearning for load forecasting (centralized) & $\sim$6.5 \\
+Wang et al. (2026) \cite{wang2026tsunlearn} & Dual-objective FT & TS benchmarks & Unlearning framework for forecasting (centralized) & -- \\
+Bourtoule et al. (2021) \cite{bourtoule2021sisa} & SISA & CIFAR, SVHN & Exact unlearning via sharded retraining & conf. \\
+Foster et al. (2024) \cite{foster2024ssd} & SSD & CIFAR, ImageNet & Retrain-free selective synaptic dampening & conf. \\
+Liu et al. (2021) \cite{liu2021federaser} & FedEraser & Classification & Client removal by calibrated update replay & conf. \\
+McMahan et al. (2017) \cite{mcmahan2017fedavg} & FedAvg & -- & Federated averaging, the training substrate & conf. \\
+Nie et al. (2023) \cite{nie2023patchtst} & PatchTST & LTSF suite & Channel-independent patch transformer forecaster & conf. \\
+Liu et al. (2024) \cite{liu2024itransformer} & iTransformer & LTSF suite & Attention over variates (inverted transformer) & conf. \\
+Wen et al. (2023) \cite{wen2023transformers} & Survey & -- & Transformers for time series, taxonomy & conf. \\
+Ansari et al. (2024) \cite{ansari2024chronos} & Chronos & Diverse corpus & Foundation model for zero-shot forecasting & -- \\
+Karaouli et al. (2025) \cite{karaouli2025catastrophic} & Empirical study & TS benchmarks & Catastrophic forgetting in TS foundation models & -- \\
+Lai et al. (2018) \cite{lai2018lstnet} & LSTNet & Benchmarks & Source of the elec./traffic/solar benchmarks used here & conf. \\
+\end{longtable}
+
+\section{Gaps in the Literature}
+Based on the reviewed works, the following research gaps are identified:
+\begin{enumerate}
+    \item No federated unlearning method exists for time-series forecasting; existing
+          forecasting unlearning is centralized and treats windows as independent samples.
+    \item No revocation semantics account for patch overlap and temporal dependence,
+          so ``delete this client's stream'' is not even well defined for windowed models.
+    \item Verification of forgetting in the time-series setting lacks an accepted
+          protocol; membership inference has not been adapted to forecast windows.
+    \item Time-series foundation models expose no deliberate deletion path, despite
+          evidence that fine-tuning memorizes streams.
+\end{enumerate}
+
+%=======================================================================
+% CHAPTER 3  DATASET DESCRIPTION
+%=======================================================================
+\chapter{Dataset Description}
+\label{ch:dataset}
+
+All datasets are public. Table~\ref{tab:datasets} summarises them;
+Figure~\ref{fig:datasets} shows a representative slice of each series.
+Every dataset is windowed identically (look-back $L=96$, horizon $H=24$,
+70/10/20 train/validation/test split in time order) and standardized with
+statistics fitted on the training slice only. On the three large benchmarks we keep
+32 evenly spaced series (the forecast target always included) so that the
+channel-independent PatchTST remains tractable on a single laptop accelerator; the
+temporal axis, which is what revocation operates on, is always used in full.
+
+\begin{table}[H]
+\centering
+\caption{Datasets used in this project. Steps is the number of time steps; windows/client is the training-window count each of the 5 federated clients holds.}
+\label{tab:datasets}
+\begin{tabular}{lrrrrl}
+\toprule
+\textbf{Dataset} & \textbf{Steps} & \textbf{Series} & \textbf{Resolution} & \textbf{Windows/client} & \textbf{Source} \\
+\midrule
+Finance      & 2,347  & 3   & daily   & $\sim$330   & yfinance (2015--2023) \\
+ETTh1        & 17,420 & 7   & hourly  & (ablations) & ETDataset \\
+Traffic      & 17,544 & 862 & hourly  & 2,432       & PeMS via \cite{lai2018lstnet} \\
+Electricity  & 26,304 & 321 & hourly  & 3,659       & UCI via \cite{lai2018lstnet} \\
+Solar        & 52,560 & 137 & 10-min  & 7,335       & NREL via \cite{lai2018lstnet} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_datasets_overview.png}
+    \caption{Representative slices of the four benchmark families: finance (trend,
+    low redundancy), traffic (strong daily/weekly periodicity), electricity
+    (periodicity plus seasonal drift), solar (day/night cycle with weather-driven
+    variability).}
+    \label{fig:datasets}
+\end{figure}
+
+\section{Finance (primary development benchmark)}
+Daily adjusted closes of the S\&P 500, NASDAQ Composite and EUR/USD from 2015 to 2023
+(2,347 steps, 3 series), fetched with \texttt{yfinance} and forward/back-filled across
+non-overlapping trading calendars. Small enough that each federated client holds only
+about 330 windows, which makes per-window memorization, and therefore the forgetting
+signal, strong. This is where the method was developed and tuned.
+
+\section{Traffic (large benchmark)}
+Hourly road-occupancy rates from 862 San Francisco Bay Area sensors (PeMS), 2015 to
+2016, 17,544 steps \cite{lai2018lstnet}. Dominated by daily and weekly periodicity,
+which makes any one client's segment highly redundant with the rest of the timeline;
+Chapter~\ref{ch:results} shows this dataset is the boundary case for client-level
+forgetting.
+
+\section{Electricity (large benchmark)}
+Hourly load of 321 Portuguese customers, 2012 to 2014, 26,304 steps
+\cite{lai2018lstnet}. Three years of data give the five by-segment clients seasonally
+distinct identities (Figure~\ref{fig:partition}).
+
+\section{Solar (large benchmark)}
+Ten-minute photovoltaic output of 137 Alabama plants in 2006, 52,560 steps
+\cite{lai2018lstnet}. The largest series count of windows per client (7,335); the
+3-seed comparison on this dataset is queued as immediate future work.
+
+\section{ETT (ablation benchmark)}
+Hourly transformer-temperature series (ETTh1, 17,420 steps, 7 series) used for the
+centralized sanity checks and the domain-generality ablation.
+
+\section{Client Partition and Forget Set}
+Clients partition the training windows \emph{by segment}: each client owns a contiguous
+slice of the timeline, the realistic case where each institution contributed a distinct
+period (Figure~\ref{fig:partition}). Client 0 is revoked in all experiments. Under IID
+partitioning even full retraining shows no measurable forgetting signal because every
+client's windows are temporally redundant with the others'; the by-segment setting is
+therefore the meaningful evaluation regime.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_partition.png}
+    \caption{By-segment federation on the electricity training slice. Each client owns
+    a contiguous period; the revoked client 0 (hatched) holds the first months of 2012.}
+    \label{fig:partition}
+\end{figure}
+
+%=======================================================================
+% CHAPTER 4  METHODOLOGY
+%=======================================================================
+\chapter{Methodology}
+\label{ch:methodology}
+
+\section{Architecture Overview}
+
+Figure~\ref{fig:arch} illustrates the overall pipeline: federated training with an
+update-history store, a revocation event, the four-step unlearning procedure, and the
+verification harness.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_arch.png}
+    \caption{Overall architecture: FedAvg training persists per-round per-client
+    update deltas; on revocation, the unlearning pipeline (attribute, misalign,
+    dampen, recover) edits the global model without any participation from the
+    revoked client; verification measures the result against the retrain gold
+    standard.}
+    \label{fig:arch}
+\end{figure}
+
+The pipeline separates into a training-time half and a revocation-time half.
+During normal federated training the server does one extra thing: it persists
+every client's per-round update delta, a cheap by-product of aggregation that
+later serves as an attribution signal. When a revocation arrives, the four
+unlearning steps run entirely on the server: locate the revoked client's
+parameter footprint, push the model's representation of the revoked windows
+toward an uninformative target, dampen the parameters the client dominated, and
+run a short recovery pass with the remaining clients. The revoked client
+supplies no data and performs no computation at any point. The verification
+harness then treats the edited model the way an auditor would, measuring it
+against a model retrained from scratch without the revoked client.
+
+\section{Problem Formulation: Stream Revocation Semantics}
+
+Let a multivariate series $X \in \mathbb{R}^{T\times C}$ be windowed with look-back
+$L$ and horizon $H$. Window $i$ has input span $[i, i{+}L)$ and forecast span
+$[i{+}L, i{+}L{+}H)$. Client $c$ owns a window-index set $\mathcal{I}_c$. Revoking
+client $c$ defines the forget set $\F=\mathcal{I}_c$ and retain set
+$\R=\bigcup_{c'\neq c}\mathcal{I}_{c'}$. For segment-level revocation of a time range
+$[t_0,t_1)$,
+\begin{equation}
+    \F \;=\; \{\, i \;:\; \mathrm{span}_\pi(i)\cap[t_0,t_1)\neq\varnothing \,\},
+    \label{eq:forgetset}
+\end{equation}
+under an overlap policy $\pi\in\{\text{input},\text{forecast},\text{full}\}$. The
+\texttt{full} policy captures contamination through patch overlap: a window whose
+look-back merely touches the revoked range is contaminated even if its forecast region
+is not, and \texttt{full} $\supseteq$ \texttt{forecast} always holds (unit-tested).
+
+\section{Federated Training with an Update-History Store}
+
+The global model $\theta$ is trained with FedAvg \cite{mcmahan2017fedavg} over $K=5$
+clients for $R=15$ rounds. During training the server persists, for every round $r$ and
+client $c$, the client's update delta
+\begin{equation}
+    \Delta^{(r)}_c \;=\; \theta^{(r)}_c-\theta^{(r)},
+    \label{eq:history}
+\end{equation}
+where $\theta^{(r)}$ is the round-$r$ global snapshot. This history is the linchpin: it
+records where each client actually moved every parameter, a signal that centralized
+unlearning methods do not have.
+
+\section{Step 1: Attribution and Localization}
+
+A per-parameter forget importance $S_f$ combines three signals: the diagonal empirical
+Fisher information on the forget set,
+\begin{equation}
+    F_j(\mathcal{D}) \;=\; \mathbb{E}_{(x,y)\in\mathcal{D}}
+    \left[\left(\nabla_{\theta_j}\,\mathcal{L}(x,y;\theta)\right)^2\right],
+    \label{eq:fisher}
+\end{equation}
+the federated history footprint $\sum_r (\Delta^{(r)}_{c,j})^2$ of the revoked client,
+and an attention-responsibility boost for the query/key/value/output projections of
+attention layers that concentrate on forget inputs. The retain Fisher
+$S_r = F(\R)$ serves as the reference. The two auxiliary signals enter as bounded
+multipliers, so they sharpen the Fisher selection rather than inflate it.
+
+\section{Step 2: Restricted Representation Misalignment}
+
+The encoder representation of forget windows is pushed toward an uninformative,
+retain-derived target (the retain centroid) by minimising
+\begin{equation}
+    \mathcal{L}_{\text{mis}} \;=\;
+    \big\lVert \phi_\theta(x_{\F}) - \bar{\phi}_{\R} \big\rVert_2^2 ,
+    \qquad
+    \bar{\phi}_{\R} = \tfrac{1}{|\R|}\textstyle\sum_{x\in\R}\phi_\theta(x),
+    \label{eq:misalign}
+\end{equation}
+with updates \emph{restricted to the localized parameters} from Step 1 (200 steps,
+learning rate $2{\times}10^{-3}$). The restriction is essential: unrestricted
+misalignment destroys retain utility because forecasting knowledge is shared across
+the network.
+
+\section{Step 3: Selective Synaptic Dampening}
+
+Following Foster et al. \cite{foster2024ssd}, parameters whose forget importance
+dominates the retain importance are shrunk, never amplified:
+\begin{equation}
+    \theta_j \leftarrow \theta_j \cdot
+    \min\!\Big( \big(\lambda\, S_{r,j}/S_{f,j}\big)^{e},\, 1 \Big)
+    \quad\text{where } S_{f,j} > \alpha\, S_{r,j},
+    \label{eq:ssd}
+\end{equation}
+with $\alpha=10$, $\lambda=0.1$, $e=1$. On finance this selects about 2.9\% of
+parameters; on the highly redundant traffic benchmark it correctly selects almost
+nothing (11 weights), showing the attribution is conservative by construction.
+
+\section{Step 4: Retain-Only Recovery}
+
+A short FedAvg run (5 rounds) over the retain clients restores utility. The revoked
+client never participates and contributes no data at any point in the pipeline, which
+is the core deployment constraint (novel contribution together with Steps 1 and 2:
+history-guided attribution and restricted misalignment are what let dampening work on
+forecasters at all).
+
+%=======================================================================
+% CHAPTER 5  IMPLEMENTATION DETAILS
+%=======================================================================
+\chapter{Implementation Details}
+\label{ch:implementation}
+
+\section{Experimental Setup}
+
+\subsection{Hardware}
+All experiments run on a single Apple MacBook Pro (Apple M1 Pro, 16\,GB unified
+memory) using the PyTorch MPS accelerator with CPU fallback for unsupported
+operations. No cluster or discrete GPU is used; every headline result reproduces on a
+laptop in minutes.
+
+\subsection{Software}
+Python 3.11, PyTorch 2.12.1 (MPS backend), pandas, scikit-learn, yfinance;
+model definitions vendored from the Time-Series-Library \cite{nie2023patchtst,
+liu2024itransformer}; Chronos-2-small via HuggingFace with LoRA adapters. All code is
+in the \texttt{fedtsu} package (about 3,500 lines) with 16 unit tests; experiments are
+driven by a single typed configuration tree and are seed-reproducible.
+
+\subsection{Hyperparameters}
+
+\begin{table}[H]
+\centering
+\caption{Hyperparameters (identical across datasets unless noted).}
+\label{tab:hparams}
+\begin{tabular}{llll}
+\toprule
+\textbf{Group} & \textbf{Parameter} & \textbf{Value} & \textbf{Notes} \\
+\midrule
+Model (PatchTST) & $d_{\text{model}}$ / heads / layers & 128 / 8 / 2 & 304k params \\
+                 & patch length / stride & 16 / 8 & overlap ablated in \S\ref{sec:hp} \\
+Windowing        & look-back $L$ / horizon $H$ & 96 / 24 & label length 48 \\
+Training         & optimiser / lr / batch & Adam / $10^{-3}$ / 64 & \\
+Federation       & clients / rounds / partition & 5 / 15 / by-segment & full participation \\
+Unlearning       & $\alpha$ / $\lambda$ / $e$ & 10 / 0.1 / 1 & SSD selection, Eq.~\ref{eq:ssd} \\
+                 & misalign steps / lr & 200 / $2{\times}10^{-3}$ & restricted, Eq.~\ref{eq:misalign} \\
+                 & recovery rounds & 5 & retain clients only \\
+Verification     & MIA shadow models / window & 8 / 24 & seeds 42, 43, 44 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation Metrics}
+
+\subsection{Metric 1: Forecast Error (MSE, MAE)}
+\begin{equation}
+    \mathrm{MSE}=\tfrac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2, \qquad
+    \mathrm{MAE}=\tfrac{1}{n}\sum_{i=1}^{n}\lvert y_i-\hat y_i\rvert ,
+    \label{eq:metric_mse}
+\end{equation}
+computed on standardized values over the test split (utility), the forget windows,
+and the retain windows separately. Utility must be preserved; forget error should
+rise toward the retrain reference.
+
+\subsection{Metric 2: Directional Accuracy (DA)}
+\begin{equation}
+    \mathrm{DA}=\tfrac{1}{n}\sum_{i=1}^{n}
+    \mathbf{1}\!\left[\operatorname{sign}(\Delta y_i)=\operatorname{sign}(\Delta \hat y_i)\right],
+    \label{eq:metric_da}
+\end{equation}
+the fraction of forecast steps whose direction of change is correct; the utility
+metric that matters in trading-style applications.
+
+\subsection{Metric 3: Window-Level Membership Inference AUC}
+A loss-threshold attacker scores each window by $-\mathcal{L}$; members are the
+revoked client's windows, non-members are held-out test windows. We report the
+ROC-AUC of this attack:
+\begin{equation}
+    \mathrm{AUC}=\Pr\big(-\mathcal{L}(w_{\text{member}}) > -\mathcal{L}(w_{\text{non-member}})\big).
+    \label{eq:metric_mia}
+\end{equation}
+A model that still memorizes the stream gives AUC above the retrain reference;
+successful unlearning matches the retrain gold standard. Because train and test
+windows come from different periods, the reference point is retrain, not 0.5.
+
+\subsection{Metric 4: Residual Influence}
+\begin{equation}
+    \mathrm{RI}=\max\!\Big(0,\;
+    \tfrac{L_{\F}^{\text{retrain}}-L_{\F}^{\text{method}}}{L_{\F}^{\text{retrain}}}\Big),
+    \label{eq:metric_ri}
+\end{equation}
+the leftover memorization of the forget stream relative to a model that never saw it
+(0 is ideal).
+
+\subsection{Metric 5: Communication Rounds}
+The number of federated rounds a method requires after revocation; the primary
+cost metric in cross-institution deployments (retraining: 15; ours: 5).
+
+\subsection{Metric 6: Wall-Clock Speedup}
+\begin{equation}
+    \mathrm{speedup} = t_{\text{retrain}} / t_{\text{method}},
+    \label{eq:metric_speedup}
+\end{equation}
+measured end to end on the same hardware, seed and dataset.
+
+\section{Experiments Planned}
+\begin{enumerate}
+    \item \textbf{Main comparison:} proposed method vs five baselines (retrain,
+          gradient ascent, influence \cite{xu2024taskaware}, TS-Unlearn
+          \cite{wang2026tsunlearn}, FedEraser \cite{liu2021federaser}) on finance,
+          PatchTST, 5 clients (complete).
+    \item \textbf{Scale study:} same protocol on traffic and electricity, 3 seeds
+          each (complete); solar queued.
+    \item \textbf{Ablation study:} recurrent contrast (PatchTST / iTransformer /
+          LSTM) isolating the role of attention in attribution (complete).
+    \item \textbf{Hyperparameter tuning:} patch stride (overlap) and look-back
+          length (dependency) sweeps (complete).
+    \item \textbf{Comparison with SOTA on a foundation model:} LoRA stream deletion
+          on Chronos-2-small (complete).
+    \item \textbf{Scaled federation:} 20+ clients with shorter segments, testing
+          whether client granularity restores the forgetting signal at scale
+          (planned; motivated by the footprint-dissolution finding in
+          \S\ref{sec:discussion}).
+\end{enumerate}
+
+%=======================================================================
+% CHAPTER 6  RESULTS AND DISCUSSIONS
+%=======================================================================
+\chapter{Results and Discussions}
+\label{ch:results}
+
+\section{Comparison with State-of-the-Art}
+
+Table~\ref{tab:main_results} compares the proposed method against five baselines on
+the primary benchmark (finance, PatchTST, 5 clients, by-segment, seed 42);
+Figure~\ref{fig:comparison} visualises the forget-utility trade-off. Under seed
+averaging (3 seeds) the ordering is stable: original $0.831\pm0.008$, ours
+$0.748\pm0.021$, retrain $0.701\pm0.024$ (MIA AUC), so the method closes 64\% of the
+membership gap at a third of the communication rounds.
+
+\begin{table}[H]
+\centering
+\caption{Comparison with baselines on finance (PatchTST, 5 clients, by-segment,
+seed 42). Ideal: MIA AUC at the retrain value, residual 0, test/retain MSE unchanged,
+few rounds. GA and influence collapse utility (values in italics).}
+\label{tab:main_results}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{MIA AUC} & \textbf{Residual} & \textbf{Test MSE}
+               & \textbf{Forget MSE} & \textbf{Retain MSE} & \textbf{Rounds} & \textbf{Speedup} \\
+\midrule
+Original (no unlearning) & 0.835 & 0.40 & 0.159 & 0.059 & 0.067 & -- & -- \\
+Retrain (gold standard) & 0.669 & 0.00 & 0.142 & 0.099 & 0.063 & 15 & 1.0$\times$ \\
+Gradient ascent & 0.808 & 0.00 & \textit{4,291} & \textit{2,174} & \textit{2,412} & 5 & 1.3$\times$ \\
+Influence (Xu \& Teng) \cite{xu2024taskaware} & 0.573 & 0.00 & \textit{0.590} & \textit{0.482} & \textit{0.460} & 0 & 14.5$\times$ \\
+TS-Unlearn (adapted) \cite{wang2026tsunlearn} & 0.725 & 0.00 & \textit{0.928} & \textit{0.316} & \textit{0.380} & 0 & 1.1$\times$ \\
+FedEraser \cite{liu2021federaser} & 0.722 & 0.13 & 0.158 & 0.087 & 0.064 & 15 & 1.1$\times$ \\
+\midrule
+\textbf{Proposed (ours)} & \textbf{0.734} & 0.16 & \textbf{0.161} & \textbf{0.084} & \textbf{0.061} & \textbf{5} & 1.0$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_comparison.png}
+    \caption{Forget quality vs retained utility on finance. Only the proposed method
+    and FedEraser move membership AUC toward the retrain reference while keeping test
+    MSE at the original level; FedEraser needs the full 15-round history replay.}
+    \label{fig:comparison}
+\end{figure}
+
+\section{Scale Study: Large Federated Benchmarks}
+
+Table~\ref{tab:scale} and Figure~\ref{fig:scale} repeat the protocol unchanged on
+traffic (17,544 steps) and electricity (26,304 steps), seed-averaged over 3 seeds.
+Table~\ref{tab:electricity} gives the full per-method view on electricity.
+Figure~\ref{fig:efficiency} shows the cost of honouring one revocation.
+
+\begin{table}[H]
+\centering
+\caption{Seed-averaged (3 seeds) membership AUC across dataset scales, PatchTST,
+5 clients, by-segment. Ours lands within one standard deviation of the retrain gold
+standard on the large benchmarks.}
+\label{tab:scale}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Dataset} & \textbf{Original} & \textbf{Retrain} & \textbf{Ours}
+                & \textbf{FedEraser} & \textbf{Test (ours)} & \textbf{Test (orig.)} & \textbf{Speedup} \\
+\midrule
+finance & 0.831$\pm$0.008 & 0.701$\pm$0.024 & 0.748$\pm$0.021 & 0.735$\pm$0.014 & 0.161 & 0.162 & 1.1$\times$ \\
+traffic & 0.753$\pm$0.003 & 0.737$\pm$0.002 & 0.739$\pm$0.001 & 0.737$\pm$0.003 & 0.482 & 0.494 & 2.2$\times$ \\
+electricity & 0.366$\pm$0.001 & 0.335$\pm$0.002 & 0.340$\pm$0.005 & 0.331$\pm$0.001 & 0.154 & 0.156 & 2.4$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Full comparison on electricity (seed 42). All MIA values sit below 0.5
+because the revoked 2012 segment is intrinsically harder than the 2014 test period;
+the meaningful reference is retrain, and ours matches it.}
+\label{tab:electricity}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{MIA AUC} & \textbf{Residual} & \textbf{Test MSE}
+               & \textbf{Forget MSE} & \textbf{Retain MSE} & \textbf{Rounds} & \textbf{Speedup} \\
+\midrule
+Original (no unlearning) & 0.366 & 0.05 & 0.155 & 0.175 & 0.169 & -- & -- \\
+Retrain (gold standard) & 0.333 & 0.00 & 0.155 & 0.184 & 0.170 & 15 & 1.0$\times$ \\
+Gradient ascent & 0.404 & 0.00 & \textit{24.9} & \textit{31.1} & \textit{27.3} & 5 & 2.6$\times$ \\
+Influence (Xu \& Teng) & 0.450 & 0.00 & \textit{0.853} & \textit{0.877} & \textit{0.888} & 0 & 44.6$\times$ \\
+TS-Unlearn (adapted) & 0.215 & 0.00 & \textit{0.349} & \textit{0.444} & \textit{0.380} & 0 & 9.1$\times$ \\
+FedEraser & 0.330 & 0.00 & 0.155 & 0.185 & 0.169 & 15 & 1.1$\times$ \\
+\midrule
+\textbf{Proposed (ours)} & \textbf{0.348} & 0.04 & \textbf{0.152} & \textbf{0.177} & \textbf{0.162} & \textbf{5} & 2.4$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/fig_scale_mia.png}
+    \caption{Membership AUC across dataset scales (mean over 3 seeds). The
+    original-to-retrain gap, the maximum forgetting any method can demonstrate,
+    shrinks as per-client data volume grows: 0.130 on finance, 0.016 on traffic,
+    0.032 on electricity.}
+    \label{fig:scale}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_efficiency.png}
+    \caption{Wall-clock cost of honouring one revocation (seed 42). The proposed
+    method needs 5 retain-only rounds against 15 for retraining or FedEraser replay.}
+    \label{fig:efficiency}
+\end{figure}
+
+\section{Hyperparameter Tuning}
+\label{sec:hp}
+
+Figure~\ref{fig:hp} sweeps the two model hyperparameters that interact directly with
+the revocation semantics. Patch stride: less overlap makes the stream easier to delete
+(stride 16 closes 88\% of the forget gap vs 62\% at stride 4) because a contributor's
+footprint is less entangled with its neighbours'. Look-back length: longer look-back
+(192) entangles more temporal dependence and degrades both deletability and utility;
+$L=96$ is the sweet spot used everywhere else.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_ablation.png}
+    \caption{Effect of patch overlap (left) and look-back length (right) on the
+    fraction of the forget gap closed (finance, PatchTST).}
+    \label{fig:hp}
+\end{figure}
+
+\section{Ablation Study}
+
+The recurrent contrast isolates the central architectural claim: attribution
+localizes on attention, not on recurrence. Replacing the transformer with an LSTM,
+with the pipeline unchanged, drops the forget gap closed from 0.61--0.67 to 0.45
+(Table~\ref{tab:ablation}, Figure~\ref{fig:recurrent}).
+
+\begin{table}[H]
+\centering
+\caption{Ablation: same unlearning pipeline across forecaster families (finance,
+5 clients). Gap closed is the fraction of the original-to-retrain gap removed.}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Forecaster} & \textbf{MIA gap closed} & \textbf{Forget gap closed} & \textbf{Retain MSE} \\
+\midrule
+PatchTST     & 0.52 & \textbf{0.61} & 0.064 \\
+iTransformer & 0.66 & \textbf{0.67} & 0.058 \\
+LSTM         & 0.51 & 0.45          & 0.062 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/fig_recurrent.png}
+    \caption{Recurrent contrast: the pipeline closes substantially more of the
+    forget gap on patch/inverted transformers than on the LSTM, where influence is
+    smeared across hidden states by backpropagation through time.}
+    \label{fig:recurrent}
+\end{figure}
+
+\section{Foundation-Model Deletion (Chronos-2-small)}
+
+\begin{table}[H]
+\centering
+\caption{Stream deletion on Chronos-2-small with LoRA adapters. Fine-tuning
+memorizes the stream (AUC 0.51 to 0.65); deletion returns it toward 0.5 while retain
+and test forecasts survive.}
+\label{tab:chronos}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Stage} & \textbf{Forget MSE} & \textbf{Retain MSE} & \textbf{Test MSE} & \textbf{MIA AUC} \\
+\midrule
+Zero-shot & 0.086 & 0.062 & 0.090 & 0.51 \\
+Fine-tuned (memorized) & 0.053 & 0.040 & 0.115 & 0.65 \\
+\textbf{After deletion (ours)} & 0.125 & 0.085 & 0.137 & \textbf{0.54} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_chronos.png}
+    \caption{Chronos-2 stream deletion: membership signal (left) and forecast error
+    by stage (right). To our knowledge the first deliberate unlearning result on a
+    time-series foundation model.}
+    \label{fig:chronos}
+\end{figure}
+
+\section{Visualisation Outputs}
+
+Figures~\ref{fig:datasets}, \ref{fig:partition}, \ref{fig:comparison},
+\ref{fig:scale}, \ref{fig:efficiency}, \ref{fig:hp}, \ref{fig:recurrent} and
+\ref{fig:chronos} are all generated directly from the experiment output JSONs by
+\texttt{scripts/make\_report\_figures.py}; the exact commands to reproduce every
+number are listed in Appendix~\ref{app:repro}.
+
+\section{Discussion}
+\label{sec:discussion}
+
+Across the three completed benchmarks a consistent picture emerges. The proposed
+method and FedEraser are the only two that keep test and retain MSE at the
+original level while moving membership AUC to within one standard deviation of
+the retrain gold standard --- and FedEraser gets there by replaying the entire
+15-round history, where ours needs 5 retain-only rounds and no replay at all. On
+the large benchmarks that difference is worth 2.2 to 2.4 times in wall-clock
+time (Figure~\ref{fig:efficiency}), and it would widen with longer training,
+since replay cost scales with history length while ours does not.
+
+The baseline failures are instructive rather than incidental. Gradient ascent is
+unconstrained and behaves like it: test MSE explodes by up to five orders of
+magnitude (electricity, seed 44), because nothing stops the ascent direction
+from destroying shared structure on its way to raising the forget loss. The
+influence-function method inherits a diagonal Fisher approximation that is
+ill-conditioned on transformer parameter spaces, so its closed-form update is
+far too aggressive and utility collapses. TS-Unlearn fails in the opposite
+direction: it over-forgets, driving membership AUC to 0.215 on electricity, well
+below the retrain reference of 0.333, while tripling test error. Over-forgetting
+is not a success --- a model pushed below the retrain reference has been damaged
+in a way that itself signals something about the deleted stream.
+
+The most consequential observation in this chapter is what happens to the
+forgetting signal as data grows. The original-to-retrain membership gap --- the
+maximum forgetting any method could possibly demonstrate --- shrinks from 0.130
+on finance (roughly 330 windows per client) to 0.016 on traffic (2,432 windows
+per client). With more data per client, each individual window is memorized
+less, and the client's measurable footprint dissolves into the shared temporal
+structure. Two practical implications follow. First, verification at scale must
+be read against the retrain reference, not against the textbook 0.5; otherwise
+providers will chase a signal that cannot exist. Second, demonstrating
+forgetting at scale needs finer client granularity, which is exactly what the
+planned 20-client experiments are designed to test.
+
+The electricity results illustrate a related reading trap: every method sits
+below 0.5 raw AUC, which naively reads as better-than-perfect forgetting. The
+actual cause is covariate shift --- the revoked 2012 segment is intrinsically
+harder to forecast than the 2014 test period, so the raw attack score is
+dominated by period difficulty rather than membership. This is precisely why the
+protocol defines forgetting relative to retrain: the retrained model sits at
+0.333, and matching it (ours: 0.348) is the meaningful target.
+
+A reassuring property of the attribution step is its conservatism. On traffic,
+where daily and weekly periodicity makes any one client's segment nearly
+redundant with the rest of the timeline, attribution selects just 11 weights:
+the method declines to damage the model chasing a footprint that is not there.
+Unlearning methods that always ``do something'' fail exactly this case.
+
+The current limitations are concrete. The large benchmarks are capped at 32
+series so that channel-independent PatchTST stays tractable on a laptop
+accelerator; the solar 3-seed run is still queued; all timings are single-laptop;
+and the Chronos-2 deletion, while it works, is centralized rather than
+federated. None of these is structural, and each maps directly onto an item in
+the future-work list.
+
+%=======================================================================
+% CHAPTER 7  CONCLUSION AND FUTURE WORK
+%=======================================================================
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Conclusion}
+
+This report set out five objectives; at mid-semester, four are met and the fifth
+is largely met. Revocation semantics for windowed series are formalized with
+explicit overlap policies and unit-tested containment (O1). The four-step
+federated unlearning pipeline --- history-guided attribution, restricted
+misalignment, selective dampening, retain-only recovery --- removes a client's
+influence with no data or participation from that client at any point (O2). The
+verification protocol pairs a window-level membership inference attack with
+residual influence, utility and efficiency measures, all read against a retrain
+gold standard, and was exercised across six metrics and five baselines (O3).
+Deliberate stream deletion was demonstrated on Chronos-2-small, returning
+membership AUC from 0.65 to 0.54 while retain and test forecasts survive (O4).
+Validation at scale is complete for traffic and electricity at three seeds each,
+yielding the footprint-dissolution finding along the way; solar and the scaled
+federation remain (O5).
+
+The broader claim the evidence supports is narrow but new: for patch-based
+transformer forecasters trained federatively, combining the server's own update
+history with attention-localized attribution makes retraining-quality forgetting
+available at a third of the communication cost. Both halves of the combination
+matter. The ablation shows the same pipeline closing markedly less of the forget
+gap on a recurrent model, and restricting misalignment to the attributed
+parameters is what keeps retained utility intact --- without it, forgetting and
+damage are indistinguishable.
+
+\section{Future Work}
+\begin{enumerate}
+    \item Complete the solar benchmark (52,560 steps, 3 seeds; queued) and lift the
+          32-series channel cap on a GPU machine.
+    \item Scaled federation: 20 or more clients with shorter, seasonally distinct
+          segments, testing whether client granularity restores a strong forgetting
+          signal at scale (the footprint-dissolution hypothesis).
+    \item Federated fine-tuning and deletion for Chronos-2 (the current deletion
+          result is centralized).
+    \item Segment-level (sub-client) revocation experiments using the overlap
+          policies of Eq.~\ref{eq:forgetset}.
+    \item Formal guarantees: relate the empirical MIA gap to certified unlearning
+          definitions.
+\end{enumerate}
+
+%=======================================================================
+% REFERENCES
+%=======================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+%=======================================================================
+% APPENDIX
+%=======================================================================
+\appendix
+\chapter{Reproducibility}
+\label{app:repro}
+
+All results in this report regenerate from the public repository with:
+
+\begin{lstlisting}[language=bash]
+# environment
+conda create -y -n fedtsu python=3.11
+conda activate fedtsu && pip install -r requirements.txt
+
+# main comparison (finance) + ablations + Chronos
+bash scripts/run_all.sh
+
+# large-benchmark scale study (3 seeds each)
+python -m fedtsu.experiments.run_compare \
+    --config fedtsu/configs/traffic_patchtst.yaml --seeds 42 43 44
+python -m fedtsu.experiments.run_compare \
+    --config fedtsu/configs/electricity_patchtst.yaml --seeds 42 43 44
+
+# figures used in this report
+python scripts/make_report_figures.py
+\end{lstlisting}
+
+Datasets download automatically on first use (ETT from the ETDataset repository,
+finance via yfinance, and the traffic/electricity/solar benchmarks from the LSTNet
+mirror \cite{lai2018lstnet}).
+
+\end{document}

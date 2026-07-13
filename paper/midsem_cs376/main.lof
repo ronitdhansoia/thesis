@@ -1,0 +1,17 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Representative slices of the four benchmark families: finance (trend, low redundancy), traffic (strong daily/weekly periodicity), electricity (periodicity plus seasonal drift), solar (day/night cycle with weather-driven variability).}}{17}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces By-segment federation on the electricity training slice. Each client owns a contiguous period; the revoked client 0 (hatched) holds the first months of 2012.}}{18}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Overall architecture: FedAvg training persists per-round per-client update deltas; on revocation, the unlearning pipeline (attribute, misalign, dampen, recover) edits the global model without any participation from the revoked client; verification measures the result against the retrain gold standard.}}{19}{figure.caption.11}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Forget quality vs retained utility on finance. Only the proposed method and FedEraser move membership AUC toward the retrain reference while keeping test MSE at the original level; FedEraser needs the full 15-round history replay.}}{25}{figure.caption.14}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Membership AUC across dataset scales (mean over 3 seeds). The original-to-retrain gap, the maximum forgetting any method can demonstrate, shrinks as per-client data volume grows: 0.130 on finance, 0.016 on traffic, 0.032 on electricity.}}{26}{figure.caption.17}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Wall-clock cost of honouring one revocation (seed 42). The proposed method needs 5 retain-only rounds against 15 for retraining or FedEraser replay.}}{27}{figure.caption.18}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Effect of patch overlap (left) and look-back length (right) on the fraction of the forget gap closed (finance, PatchTST).}}{27}{figure.caption.19}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces Recurrent contrast: the pipeline closes substantially more of the forget gap on patch/inverted transformers than on the LSTM, where influence is smeared across hidden states by backpropagation through time.}}{28}{figure.caption.21}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Chronos-2 stream deletion: membership signal (left) and forecast error by stage (right). To our knowledge the first deliberate unlearning result on a time-series foundation model.}}{29}{figure.caption.23}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

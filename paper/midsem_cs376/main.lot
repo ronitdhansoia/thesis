@@ -1,0 +1,16 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Summary of Literature Review}}{14}{table.2.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Datasets used in this project. Steps is the number of time steps; windows/client is the training-window count each of the 5 federated clients holds.}}{16}{table.caption.8}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Hyperparameters (identical across datasets unless noted).}}{22}{table.caption.12}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Comparison with baselines on finance (PatchTST, 5 clients, by-segment, seed 42). Ideal: MIA AUC at the retrain value, residual 0, test/retain MSE unchanged, few rounds. GA and influence collapse utility (values in italics).}}{25}{table.caption.13}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Seed-averaged (3 seeds) membership AUC across dataset scales, PatchTST, 5 clients, by-segment. Ours lands within one standard deviation of the retrain gold standard on the large benchmarks.}}{26}{table.caption.15}%
+\contentsline {table}{\numberline {6.3}{\ignorespaces Full comparison on electricity (seed 42). All MIA values sit below 0.5 because the revoked 2012 segment is intrinsically harder than the 2014 test period; the meaningful reference is retrain, and ours matches it.}}{26}{table.caption.16}%
+\contentsline {table}{\numberline {6.4}{\ignorespaces Ablation: same unlearning pipeline across forecaster families (finance, 5 clients). Gap closed is the fraction of the original-to-retrain gap removed.}}{28}{table.caption.20}%
+\contentsline {table}{\numberline {6.5}{\ignorespaces Stream deletion on Chronos-2-small with LoRA adapters. Fine-tuning memorizes the stream (AUC 0.51 to 0.65); deletion returns it toward 0.5 while retain and test forecasts survive.}}{28}{table.caption.22}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

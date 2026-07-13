@@ -1,0 +1,300 @@
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
+ restricted \write18 enabled.
+entering extended mode
+(./main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2026-03-20>
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/base/report.cls
+Document Class: report 2025/01/22 v1.4n Standard LaTeX document class
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/base/size12.clo)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/geometry/geometry.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics/keyval.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/iftex/ifvtex.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/iftex/iftex.sty))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics/graphicx.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics/graphics.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics/trig.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics-cfg/graphics.cfg) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics-def/pdftex.def))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsmath/amstext.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsmath/amsgen.sty)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsmath/amsbsy.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsmath/amsopn.sty)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsfonts/amssymb.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amsfonts/amsfonts.sty)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/amscls/amsthm.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/booktabs/booktabs.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/tools/longtable.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/tools/array.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/multirow/multirow.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/caption/caption.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/caption/caption3.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/caption/ltcaption.sty)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/caption/subcaption.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hyperref/hyperref.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/pdfescape/pdfescape.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/infwarerr/infwarerr.sty))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hycolor/hycolor.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hyperref/nameref.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/refcount/refcount.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/kvoptions/kvoptions.sty))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/etoolbox/etoolbox.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/stringenc/stringenc.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hyperref/pd1enc.def) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/intcalc/intcalc.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hyperref/puenc.def) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/url/url.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/bitset/bitset.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/hyperref/hpdftex.def (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/generic/uniquecounter/uniquecounter.sty))) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/cite/cite.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/setspace/setspace.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/titlesec/titlesec.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/xcolor/xcolor.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics-cfg/color.cfg) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/graphics/mathcolor.ltx)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/listings.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/lstpatch.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/lstmisc.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/listings.cfg))
+==> First Aid for listings.sty no longer applied!
+    Expected:
+        2024/09/23 1.10c (Carsten Heinz)
+    but found:
+        2025/11/14 1.11b (Carsten Heinz)
+    so I'm assuming it got fixed.
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/algorithms/algorithm.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/float/float.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/base/ifthen.sty)) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/algorithms/algorithmic.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/enumitem/enumitem.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/mathptmx.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/textpos/textpos.sty
+Grid set 16 x 16 = 37.34424pt x 52.81541pt
+TextBlockOrigin set to 0pt x 0pt
+) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/ot1ptm.fd) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def) (./main.aux)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/grfext/grfext.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg)) (./main.out) (./main.out) [1{/Users/ronitdhansoia/Library/TinyTeX/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/enc/dvips/base/8r.enc} <./tagline.jpg> <./bits_logo.png>] (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/ot1ztmcm.fd) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/omlztmcm.fd) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/omsztmcm.fd) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/omxztmcm.fd)
+pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.185 \chapter
+              *{Certificate} [1] [2] [3] [4] (./main.toc [5])
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[6] (./main.lof
+Overfull \hbox (3.60048pt too wide) in paragraph at lines 11--11
+ \OT1/ptm/m/n/12 to-retrain gap, the max-i-mum for-get-ting any method can demon-strate, shrinks 
+
+Overfull \hbox (6.72122pt too wide) in paragraph at lines 12--12
+ [][] [][][]\OT1/ptm/m/n/12 Wall-clock cost of hon-our-ing one re-vo-ca-tion (seed 42). The pro-posed method 
+) [7] (./main.lot
+Overfull \hbox (4.37932pt too wide) in paragraph at lines 14--14
+ [][] [][][]\OT1/ptm/m/n/12 Stream dele-tion on Chronos-2-small with LoRA adapters. Fine-tuning mem- 
+) [8]
+Chapter 1.
+[9]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[10]
+Chapter 2.
+
+Overfull \hbox (12.05724pt too wide) in alignment at lines 439--445
+ [] [] [] [] [] 
+
+Overfull \hbox (12.05724pt too wide) in alignment at lines 445--450
+ [] [] [] [] [] 
+
+Overfull \hbox (12.05724pt too wide) in alignment at lines 450--452
+ [] [] [] [] [] 
+
+Overfull \hbox (12.05724pt too wide) in alignment at lines 452--454
+ [] [] [] [] [] 
+
+Underfull \hbox (badness 10000) in paragraph at lines 455--455
+[]|\OT1/ptm/m/n/12 Xu et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 456--456
+[]|\OT1/ptm/m/n/12 Romandini et
+
+Underfull \hbox (badness 10000) in paragraph at lines 457--457
+[]|\OT1/ptm/m/n/12 Hu et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 458--458
+[]|\OT1/ptm/m/n/12 Xu & Teng
+
+Underfull \hbox (badness 10000) in paragraph at lines 458--458
+[]|\OT1/ptm/m/n/12 Influence func-
+
+Underfull \hbox (badness 2310) in paragraph at lines 458--458
+\OT1/ptm/m/n/12 load fore-cast-ing (cen-tral-
+
+Underfull \hbox (badness 10000) in paragraph at lines 459--459
+[]|\OT1/ptm/m/n/12 Wang et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 459--459
+[]|\OT1/ptm/m/n/12 Dual-objective
+
+Underfull \hbox (badness 10000) in paragraph at lines 459--459
+[]|\OT1/ptm/m/n/12 TS bench-
+
+Underfull \hbox (badness 10000) in paragraph at lines 460--460
+[]|\OT1/ptm/m/n/12 CIFAR,
+
+Underfull \hbox (badness 10000) in paragraph at lines 460--460
+[]|\OT1/ptm/m/n/12 Exact un-learn-ing via
+
+Underfull \hbox (badness 10000) in paragraph at lines 461--461
+[]|\OT1/ptm/m/n/12 Foster et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 461--461
+[]|\OT1/ptm/m/n/12 Retrain-free se-lec-tive
+
+Underfull \hbox (badness 10000) in paragraph at lines 462--462
+[]|\OT1/ptm/m/n/12 Liu et al.
+
+Underfull \hbox (badness 5359) in paragraph at lines 462--462
+[]|\OT1/ptm/m/n/12 Client re-moval by cal-i-
+
+Underfull \hbox (badness 10000) in paragraph at lines 463--463
+[]|\OT1/ptm/m/n/12 McMahan et
+
+Underfull \hbox (badness 3302) in paragraph at lines 463--463
+[]|\OT1/ptm/m/n/12 Federated av-er-ag-ing, the
+
+Underfull \hbox (badness 10000) in paragraph at lines 464--464
+[]|\OT1/ptm/m/n/12 Nie et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 464--464
+[]|\OT1/ptm/m/n/12 Channel-independent
+
+Underfull \hbox (badness 10000) in paragraph at lines 464--464
+\OT1/ptm/m/n/12 patch trans-former fore-
+
+Underfull \hbox (badness 10000) in paragraph at lines 465--465
+[]|\OT1/ptm/m/n/12 Liu et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 466--466
+[]|\OT1/ptm/m/n/12 Wen et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 467--467
+[]|\OT1/ptm/m/n/12 Ansari et al.
+
+Underfull \hbox (badness 4752) in paragraph at lines 467--467
+[]|\OT1/ptm/m/n/12 Diverse cor-
+
+Underfull \hbox (badness 10000) in paragraph at lines 468--468
+[]|\OT1/ptm/m/n/12 TS bench-
+
+Underfull \hbox (badness 1005) in paragraph at lines 468--468
+[]|\OT1/ptm/m/n/12 Catastrophic for-get-ting in
+
+Underfull \hbox (badness 10000) in paragraph at lines 469--469
+[]|\OT1/ptm/m/n/12 Lai et al.
+
+Underfull \hbox (badness 10000) in paragraph at lines 469--469
+[]|\OT1/ptm/m/n/12 Source of the
+
+Underfull \hbox (badness 10000) in paragraph at lines 469--469
+\OT1/ptm/m/n/12 elec./traffic/solar bench-
+
+Overfull \hbox (12.05724pt too wide) in alignment at lines 454--470
+ [] [] [] [] [] 
+[11]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[12]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[13]
+Chapter 3.
+[14]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[15 <./figures/fig_datasets_overview.png>]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[16 <./figures/fig_partition.png>]
+Chapter 4.
+[17 <./figures/fig_arch.png>]
+Overfull \hbox (2.87872pt too wide) in paragraph at lines 634--640
+\OT1/ptm/m/n/12 the fed-er-ated his-tory foot-print $[][]\OT1/ztmcm/m/n/12 (^^A[])[]$ \OT1/ptm/m/n/12 of the re-voked client, and an attention-responsibility
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[18]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[19]
+Chapter 5.
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/psnfss/ts1ptm.fd)
+Overfull \hbox (53.40031pt too wide) in paragraph at lines 706--721
+ [][] 
+[20]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[21]
+Overfull \hbox (4.78568pt too wide) in paragraph at lines 788--790
+[]\OT1/ptm/b/n/12 Comparison with SOTA on a foun-da-tion model: \OT1/ptm/m/n/12 LoRA stream dele-tion on Chronos-
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[22]
+Chapter 6.
+
+Overfull \hbox (31.60622pt too wide) in paragraph at lines 818--833
+ [][] 
+[23 <./figures/fig_comparison.png>]
+Overfull \hbox (8.44714pt too wide) in paragraph at lines 858--868
+ [][] 
+
+Overfull \hbox (23.98592pt too wide) in paragraph at lines 877--892
+ [][] 
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[24 <./figures/fig_scale_mia.png>]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[25 <./figures/fig_efficiency.png> <./figures/fig_ablation.png>]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[26 <./figures/fig_recurrent.png>]
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[27 <./figures/fig_chronos.png>]
+Chapter 7.
+
+Overfull \hbox (7.79881pt too wide) in paragraph at lines 1061--1063
+[]\OT1/ptm/m/n/12 Segment-level (sub-client) re-vo-ca-tion ex-per-i-ments us-ing the over-lap poli-cies of Eq. [][]4.1[][]. 
+(./main.bbl [28]
+Underfull \hbox (badness 2970) in paragraph at lines 48--49
+[]\OT1/ptm/m/n/12 B. McMa-han, E. Moore, D. Ra-m-age, S. Hamp-son, and B. A. y. Ar-cas,
+[29])
+
+Package fancyhdr Warning: \headheight is too small (12.0pt): 
+(fancyhdr)                Make it at least 13.59999pt, for example:
+(fancyhdr)                \setlength{\headheight}{13.59999pt}.
+(fancyhdr)                You might also make \topmargin smaller:
+(fancyhdr)                \addtolength{\topmargin}{-1.59999pt}.
+
+[30]
+Appendix A.
+(/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/lstlang1.sty) (/Users/ronitdhansoia/Library/TinyTeX/texmf-dist/tex/latex/listings/lstlang1.sty) [31] (./main.aux) )
+(see the transcript file for additional information)</Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmitt10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt12.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/public/rsfs/rsfs10.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/urw/symbol/usyr.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/urw/symbol/usyr.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></Users/ronitdhansoia/Library/TinyTeX/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
+Output written on main.pdf (32 pages, 1937323 bytes).
+Transcript written on main.log.
